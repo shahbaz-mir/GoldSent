@@ -59,16 +59,16 @@ if torch is not None:
         def forward(self, x):
             out, _ = self.lstm(x)
             ctx, _ = self.attn(out)
-            return self.head(ctx).squeeze(-1), None
+            return self.head(out[:, -1] + ctx).squeeze(-1), None
 
     class GoldSentNet(nn.Module):
         """GoldSent: one LSTM encoder per feature group, fused by attention across groups.
 
         Each group (prices, macro, COT, news, ...) is projected to ``group_dim``
         and encoded by its own LSTM with temporal attention. A second attention
-        layer scores the group summaries and forms their weighted sum, so the
-        weight each source receives can differ from day to day and can be read
-        back as an explanation of the forecast.
+        layer scores the group summaries and gates each one by its weight before
+        the output head, so the weight each source receives can differ from day
+        to day and can be read back as an explanation of the forecast.
         """
 
         def __init__(self, group_sizes: list[int], group_dim: int, hidden: int, dropout: float):
@@ -79,8 +79,9 @@ if torch is not None:
             self.group_embed = nn.Parameter(torch.zeros(len(group_sizes), hidden))
             self.fuse_proj = nn.Linear(hidden, hidden)
             self.fuse_score = nn.Linear(hidden, 1, bias=False)
-            self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden, hidden), nn.GELU(),
-                                      nn.Dropout(dropout), nn.Linear(hidden, 1))
+            self.n_groups = len(group_sizes)
+            self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden * len(group_sizes), hidden),
+                                      nn.GELU(), nn.Dropout(dropout), nn.Linear(hidden, 1))
             self.slices: list[torch.Tensor] = []
 
         def set_slices(self, slices: list[np.ndarray]):
@@ -89,14 +90,16 @@ if torch is not None:
         def forward(self, x):                      # x: (B, T, F)
             summaries = []
             for g, idx in enumerate(self.slices):
-                z = torch.relu(self.proj[g](x[:, :, idx]))
+                z = self.proj[g](x[:, :, idx])
                 out, _ = self.enc[g](z)
                 ctx, _ = self.tattn[g](out)
-                summaries.append(ctx)
+                summaries.append(out[:, -1] + ctx)  # latest state plus attended history
             s = torch.stack(summaries, 1) + self.group_embed       # (B, G, H)
             alpha = torch.softmax(self.fuse_score(torch.tanh(self.fuse_proj(s))).squeeze(-1), dim=1)
-            fused = (alpha.unsqueeze(-1) * s).sum(1)
-            return self.head(fused).squeeze(-1), alpha
+            # Attention gates each group's summary; scaling by G keeps the gated inputs
+            # at unit scale when the weights are uniform, so no source is diluted at the start.
+            gated = alpha.unsqueeze(-1) * s * self.n_groups
+            return self.head(gated.flatten(1)).squeeze(-1), alpha
 
 
 class NeuralModel(Model):
@@ -104,13 +107,14 @@ class NeuralModel(Model):
 
     def __init__(self, arch: str, hidden_size: int = 32, group_dim: int = 16, dropout: float = 0.2,
                  lr: float = 1e-3, weight_decay: float = 1e-4, batch_size: int = 64,
-                 max_epochs: int = 60, patience: int = 8, seed: int = 7, device: str | None = None, **_):
+                 max_epochs: int = 60, patience: int = 8, min_epochs: int = 10, seed: int = 7, device: str | None = None, **_):
         _require_torch()
         self.arch = arch
         self.name = arch
         self.hp = dict(hidden=hidden_size, group_dim=group_dim, dropout=dropout)
         self.lr, self.wd, self.bs = lr, weight_decay, batch_size
         self.max_epochs, self.patience, self.seed = max_epochs, patience, seed
+        self.min_epochs = min(min_epochs, max_epochs)
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
     def _build(self, d: FoldData):
@@ -142,7 +146,7 @@ class NeuralModel(Model):
         Xva, yva = self._tensor(d.sequences(d.val)), self._tensor(d.y[d.val])
 
         best_state, best_loss, bad = None, np.inf, 0
-        for _ in range(self.max_epochs):
+        for epoch in range(self.max_epochs):
             self.net.train()
             order = rng.permutation(d.train)
             for i in range(0, len(order), self.bs):
@@ -154,7 +158,9 @@ class NeuralModel(Model):
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.net.parameters(), 1.0)
                 opt.step()
-            if len(d.val) == 0:
+            # Skip early stopping during warm-up: a near-constant model often has the
+            # lowest validation loss in the first epochs.
+            if len(d.val) == 0 or epoch + 1 < self.min_epochs:
                 continue
             self.net.eval()
             with torch.no_grad():

@@ -102,6 +102,7 @@ model:
   batch_size: 64
   max_epochs: 60
   patience: 8
+  min_epochs: 10           # no early stopping before this many epochs
   seed: 7
   tree:
     max_iter: 300
