@@ -57,6 +57,16 @@ def main(argv: list[str] | None = None) -> int:
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
     cfg = load_config(args.config)
 
+    try:
+        return _run(args, cfg)
+    except FileNotFoundError as e:
+        if args.verbose:
+            raise
+        print(f"\nError: {e}", file=sys.stderr)
+        return 1
+
+
+def _run(args, cfg: dict) -> int:
     from goldsent import pipeline
     if args.cmd == "fetch":
         steps = ["prices", "mcx", "cot", "trends"] if args.what == "all" else [args.what]
