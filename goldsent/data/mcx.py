@@ -1,0 +1,118 @@
+"""MCX gold futures: read daily bhavcopy files and build a near-month continuous series.
+
+MCX does not offer a free download API, so bhavcopy CSVs are downloaded by hand
+from mcxindia.com (Market Data > Bhavcopy) into ``sources.mcx.bhavcopy_dir``.
+Column names vary a little between years, so they are normalised here.
+
+Returns are always computed within a single contract (close vs previous close of
+the same expiry), so the continuous series has no artificial jumps at rolls.
+"""
+from __future__ import annotations
+
+import logging
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+log = logging.getLogger(__name__)
+
+_COLUMN_ALIASES = {
+    "date": ["date", "trade date", "tradedate", "timestamp"],
+    "instrument": ["instrument name", "instrument", "instrumentname"],
+    "symbol": ["symbol", "commodity"],
+    "expiry": ["expiry date", "expiry", "expirydate", "contract"],
+    "option_type": ["option type", "optiontype", "opt type"],
+    "open": ["open", "open price"],
+    "high": ["high", "high price"],
+    "low": ["low", "low price"],
+    "close": ["close", "close price", "settlement price"],
+    "prev_close": ["previous close", "prev close", "previousclose", "prevclose"],
+    "volume": ["volume(lots)", "volume (lots)", "volume", "traded quantity"],
+    "open_interest": ["open interest(lots)", "open interest (lots)", "open interest", "openinterest", "oi"],
+}
+
+
+def _normalise_columns(df: pd.DataFrame) -> pd.DataFrame:
+    lookup = {re.sub(r"\s+", " ", c.strip().lower()): c for c in df.columns}
+    rename = {}
+    for target, aliases in _COLUMN_ALIASES.items():
+        for a in aliases:
+            if a in lookup and lookup[a] not in rename:
+                rename[lookup[a]] = target
+                break
+    return df.rename(columns=rename)
+
+
+def read_bhavcopy_dir(directory: str | Path, symbol: str = "GOLD") -> pd.DataFrame:
+    """Read every CSV in ``directory`` and return futures rows for ``symbol``.
+
+    Output columns: date, expiry, open, high, low, close, prev_close, volume, open_interest.
+    """
+    files = sorted(Path(directory).glob("*.csv"))
+    if not files:
+        raise FileNotFoundError(f"No bhavcopy CSV files found in {directory}")
+    frames = []
+    for f in files:
+        df = _normalise_columns(pd.read_csv(f))
+        missing = {"date", "symbol", "expiry", "close"} - set(df.columns)
+        if missing:
+            log.warning("Skipping %s: missing columns %s", f.name, sorted(missing))
+            continue
+        df = df[df["symbol"].astype(str).str.strip().str.upper() == symbol.upper()]
+        if "instrument" in df.columns:
+            df = df[df["instrument"].astype(str).str.upper().str.startswith("FUT")]
+        if "option_type" in df.columns:
+            df = df[df["option_type"].isna() | df["option_type"].astype(str).str.strip().isin(["", "-", "XX", "nan"])]
+        frames.append(df)
+    if not frames:
+        raise ValueError("No usable bhavcopy rows found")
+    out = pd.concat(frames, ignore_index=True)
+    out["date"] = pd.to_datetime(out["date"], dayfirst=True, format="mixed").dt.normalize()
+    out["expiry"] = pd.to_datetime(out["expiry"], dayfirst=True, format="mixed").dt.normalize()
+    for c in ["open", "high", "low", "close", "prev_close", "volume", "open_interest"]:
+        if c in out.columns:
+            out[c] = pd.to_numeric(out[c].astype(str).str.replace(",", ""), errors="coerce")
+        else:
+            out[c] = np.nan
+    out = out[out["close"] > 0]
+    cols = ["date", "expiry", "open", "high", "low", "close", "prev_close", "volume", "open_interest"]
+    return out[cols].drop_duplicates(["date", "expiry"], keep="last").sort_values(["date", "expiry"])
+
+
+def build_continuous(contracts: pd.DataFrame, roll_days_before_expiry: int = 5) -> pd.DataFrame:
+    """Near-month continuous series.
+
+    On each date the active contract is the nearest expiry that is more than
+    ``roll_days_before_expiry`` calendar days away. The daily return is the log
+    change of that contract's own close, so rolls do not create jumps.
+    """
+    df = contracts.sort_values(["expiry", "date"]).copy()
+    # Same-contract previous close: prefer the exchange's value, else the prior row.
+    own_prev = df.groupby("expiry")["close"].shift(1)
+    df["prev_close"] = df["prev_close"].where(df["prev_close"] > 0, own_prev)
+    df["ret"] = np.log(df["close"] / df["prev_close"])
+
+    days_left = (df["expiry"] - df["date"]).dt.days
+    eligible = df[days_left > roll_days_before_expiry]
+    active = eligible.sort_values(["date", "expiry"]).groupby("date").head(1)
+
+    out = active.set_index("date")[["close", "ret", "volume", "open_interest", "expiry"]].sort_index()
+    out.index.name = "date"
+    return out
+
+
+def load_continuous_csv(path: str | Path) -> pd.DataFrame:
+    """Load a pre-built continuous series (date, close, volume, open_interest[, ret])."""
+    df = pd.read_csv(path)
+    df.columns = [c.strip().lower() for c in df.columns]
+    df["date"] = pd.to_datetime(df["date"]).dt.normalize()
+    df = df.set_index("date").sort_index()
+    if "ret" not in df.columns:
+        log.warning("No 'ret' column in %s: returns computed from closes include roll jumps", path)
+        df["ret"] = np.log(df["close"]).diff()
+    for c in ["volume", "open_interest"]:
+        if c not in df.columns:
+            df[c] = np.nan
+    return df[["close", "ret", "volume", "open_interest"]]

@@ -1,0 +1,109 @@
+# GoldSent default configuration.
+# Paths are relative to the directory you run the CLI from.
+
+paths:
+  raw: data/raw            # downloaded source data (one file per source)
+  interim: data/interim    # scored sentiment, cleaned tables
+  processed: data/processed  # final feature table
+  runs: runs               # evaluation outputs
+
+period:
+  start: "2015-01-01"
+  end: null                # null = today
+
+# Trading calendar: the model works on MCX trading days.
+# MCX gold closes at 23:30 IST in winter and 23:55 IST in US summer time.
+# 23:30 is used as a conservative cut-off for text published "before the close".
+calendar:
+  timezone: Asia/Kolkata
+  mcx_close_time: "23:30"
+
+# Availability lags, in calendar days. A value stamped with date d becomes
+# usable on the first MCX trading day on or after d + lag.
+# US-timed closes (COMEX/Yahoo futures, DXY, VIX, crude, FRED) settle after the
+# MCX close of the same calendar date in IST, so they are lagged by one day to
+# avoid look-ahead. LBMA PM fix (15:00 London) is published before the MCX
+# close, so it is usable the same day.
+lags:
+  lbma: 0
+  yahoo_us: 1
+  yahoo_fx: 1
+  fbil: 0
+  fred: 1
+
+sources:
+  xauusd:
+    primary: lbma          # lbma | yahoo
+    yahoo_ticker: "GC=F"   # COMEX front-month proxy
+  usdinr:
+    primary: yahoo         # yahoo | csv  (csv = FBIL/RBI reference rate file)
+    yahoo_ticker: "USDINR=X"
+    csv_path: data/raw/usdinr_fbil.csv
+  macro:
+    yahoo:
+      dxy: "DX-Y.NYB"
+      vix: "^VIX"
+      crude: "CL=F"
+    fred:
+      real_yield_10y: "DFII10"
+  mcx:
+    # Directory of MCX daily bhavcopy CSV files (downloaded from mcxindia.com),
+    # or a single pre-built continuous series CSV with columns
+    # date, close, volume, open_interest[, return].
+    bhavcopy_dir: data/raw/mcx_bhavcopy
+    continuous_csv: data/raw/mcx_gold_continuous.csv
+    symbol: GOLD
+    roll_days_before_expiry: 5
+  cot:
+    # CFTC disaggregated futures-only, COMEX gold
+    market_code: "088691"
+  trends:
+    keyword: "gold price"
+    geo: IN
+  wgc:
+    # Optional: quarterly World Gold Council India demand, with release dates.
+    csv_path: data/raw/wgc_india_demand.csv
+  news:
+    gdelt_query: '(gold OR bullion OR XAUUSD OR MCX) (price OR prices OR rally OR futures)'
+    newsapi_query: 'gold price OR bullion OR MCX gold'
+  reddit:
+    subreddits: ["Gold", "Silverbugs", "wallstreetbets", "IndiaInvestments", "IndianStockMarket"]
+    keywords: ["gold", "xau", "bullion", "mcx"]
+
+sentiment:
+  news_model: ProsusAI/finbert
+  social_model: cardiffnlp/twitter-roberta-base-sentiment-latest
+  batch_size: 32
+  device: null             # null = auto (cuda if available)
+
+features:
+  vol_window: 20           # realised volatility window for the high-volatility subset
+  festival_window: 5       # trading days up to and including the festival
+  duty_change_window: 5    # trading days after a duty change
+
+target:
+  market: mcx              # primary target; xauusd is reported as secondary
+  horizons: [1, 3, 7]
+
+evaluation:
+  initial_train_years: 4
+  val_months: 6
+  test_months: 3
+  step_months: 3
+  high_vol_quantile: 0.75  # threshold fitted on the training window
+
+model:
+  seq_len: 20
+  hidden_size: 32
+  group_dim: 16
+  dropout: 0.2
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 64
+  max_epochs: 60
+  patience: 8
+  seed: 7
+  tree:
+    max_iter: 300
+    learning_rate: 0.05
+    max_depth: 3

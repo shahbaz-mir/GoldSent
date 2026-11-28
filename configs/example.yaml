@@ -1,0 +1,9 @@
+# Example user config. Anything here overrides goldsent/default_config.yaml.
+# Run with: goldsent --config configs/example.yaml <command>
+period:
+  start: "2016-01-01"
+sources:
+  usdinr:
+    primary: yahoo
+evaluation:
+  initial_train_years: 4
