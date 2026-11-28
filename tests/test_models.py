@@ -52,3 +52,23 @@ def test_neural_models_train_and_beat_chance(fold, arch):
         assert list(att.columns) == [g for g, _ in fold.group_slices]
     else:
         assert att is None
+
+
+def test_group_dropout_hides_groups_only_in_training():
+    net = GoldSentNet([2, 2, 2], group_dim=4, hidden=8, dropout=0.0, group_dropout=0.9)
+    net.set_slices([np.arange(0, 2), np.arange(2, 4), np.arange(4, 6)])
+    x = torch.randn(64, 5, 6)
+    net.train()
+    _, alpha = net(x)
+    assert (alpha == 0).any()                       # some groups hidden
+    assert torch.allclose(alpha.sum(1), torch.ones(64))  # at least one group always kept
+    net.eval()
+    _, alpha = net(x)
+    assert (alpha > 0).all()
+
+
+def test_search_and_seed_ensemble(fold):
+    m = NeuralModel("goldsent", max_epochs=4, min_epochs=1, patience=2, n_seeds=2,
+                    search=[{"hidden_size": 8, "group_dim": 4}, {"hidden_size": 16}]).fit(fold)
+    assert len(m.nets) == 2 and len(m.search_scores) == 2
+    assert m.chosen in [{**m.base, "hidden_size": 8, "group_dim": 4}, {**m.base, "hidden_size": 16}]

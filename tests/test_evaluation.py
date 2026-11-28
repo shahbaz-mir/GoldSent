@@ -70,3 +70,13 @@ def test_runner_end_to_end_fast_models(tmp_path):
     assert (tmp_path / "report.md").exists() and (tmp_path / "dm_tests.csv").exists()
     tree = m[(m.model == "full_tree") & (m.subset == "all") & (m.target == "mcx") & (m.horizon == 1)]
     assert tree["balanced_accuracy"].iloc[0] > 0.55   # synthetic data has a planted signal
+
+
+def test_models_without_their_data_are_skipped(tmp_path):
+    cfg = load_config(overrides={"evaluation": {"initial_train_years": 4, "step_months": 12, "test_months": 6}})
+    raw = make_synthetic_raw("2016-01-01", "2021-12-31")
+    raw.news_daily = None
+    fs = build_features(raw, cfg)
+    res = run_experiment(fs, get_specs(["naive_majority", "price_macro_news"]), cfg, horizons=[1])
+    assert res["skipped"] == ["price_macro_news"]
+    assert set(res["metrics"]["model"]) == {"naive_majority"}

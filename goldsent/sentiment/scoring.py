@@ -26,7 +26,10 @@ class TransformerScorer:
         except ImportError as e:  # pragma: no cover - optional dependency
             raise ImportError("Sentiment scoring needs: pip install 'goldsent[nlp]'") from e
         self.torch = torch
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        if device is None:
+            mps = getattr(torch.backends, "mps", None)
+            device = "cuda" if torch.cuda.is_available() else "mps" if mps and mps.is_available() else "cpu"
+        self.device = device
         self.tok = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForSequenceClassification.from_pretrained(model_name).to(self.device).eval()
         labels = {i: l.lower() for i, l in self.model.config.id2label.items()}

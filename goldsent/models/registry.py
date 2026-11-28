@@ -14,10 +14,15 @@ class ModelSpec:
     arch: str               # naive_prev | naive_majority | tree | lstm | lstm_attention | goldsent
     groups: tuple[str, ...]
     question: str = ""
+    requires: tuple[str, ...] = ()   # skip the model if any of these groups is missing
+
+    def runnable(self, present: dict) -> bool:
+        return all(g in present for g in self.requires)
 
     def available(self, present: dict) -> "ModelSpec":
         """Drop groups that are missing from the feature table."""
-        return ModelSpec(self.name, self.arch, tuple(g for g in self.groups if g in present), self.question)
+        return ModelSpec(self.name, self.arch, tuple(g for g in self.groups if g in present),
+                         self.question, self.requires)
 
 
 ALL = tuple(GROUPS)
@@ -28,10 +33,10 @@ BENCHMARKS: list[ModelSpec] = [
     ModelSpec("naive_prev", "naive_prev", ("price_mcx", "price_xau"), "Lower bound"),
     ModelSpec("naive_majority", "naive_majority", ("price_mcx",), "Lower bound"),
     ModelSpec("price_only", "lstm", tuple(PRICE), "RQ1, RQ2"),
-    ModelSpec("price_macro", "lstm", (*PRICE, "macro"), "RQ2"),
-    ModelSpec("price_macro_news", "lstm", (*PRICE, "macro", "news"), "RQ2"),
-    ModelSpec("price_macro_social", "lstm", (*PRICE, "macro", "social"), "RQ2"),
-    ModelSpec("price_macro_cot", "lstm", (*PRICE, "macro", "positioning"), "RQ2"),
+    ModelSpec("price_macro", "lstm", (*PRICE, "macro"), "RQ2", ("macro",)),
+    ModelSpec("price_macro_news", "lstm", (*PRICE, "macro", "news"), "RQ2", ("news",)),
+    ModelSpec("price_macro_social", "lstm", (*PRICE, "macro", "social"), "RQ2", ("social",)),
+    ModelSpec("price_macro_cot", "lstm", (*PRICE, "macro", "positioning"), "RQ2", ("positioning",)),
     ModelSpec("single_market_mcx", "lstm_attention", tuple(g for g in ALL if g not in _NON_MCX_MARKET), "RQ1"),
     ModelSpec("single_market_xau", "lstm_attention", tuple(g for g in ALL if g not in _NON_XAU_MARKET), "RQ1"),
     ModelSpec("full_no_attention", "lstm", ALL, "RQ3"),
@@ -50,7 +55,8 @@ ABLATION_REMOVALS = {
 
 def ablation_specs() -> list[ModelSpec]:
     """Remove one input group at a time from the full model, then the attention layer."""
-    specs = [ModelSpec(f"ablate_{name}", "goldsent", tuple(g for g in ALL if g not in drop), "Ablation")
+    specs = [ModelSpec(f"ablate_{name}", "goldsent", tuple(g for g in ALL if g not in drop), "Ablation",
+                       requires=tuple(drop))  # removing a group that is absent would just repeat goldsent
              for name, drop in ABLATION_REMOVALS.items()]
     specs.append(ModelSpec("ablate_attention", "lstm", ALL, "Ablation"))
     return specs

@@ -1,11 +1,8 @@
 """Naive and gradient-boosting benchmarks."""
 from __future__ import annotations
 
-import itertools
-
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import balanced_accuracy_score
 
 from goldsent.models.base import FoldData, Model
 
@@ -34,31 +31,37 @@ class NaiveMajority(Model):
 
 
 class TreeModel(Model):
-    """Gradient boosting on the latest feature vector, tuned on the validation block."""
+    """Gradient boosting on the latest feature vector.
+
+    Depth and the number of boosting rounds are chosen on the validation block
+    by Brier score (rounds via staged predictions), with large leaves and L2
+    regularisation, because the signal is weak and unregularised trees overfit.
+    """
     name = "tree"
 
-    def __init__(self, max_iter: int = 300, learning_rates=(0.03, 0.1), max_depths=(2, 3, 4), seed: int = 7):
-        self.max_iter = max_iter
-        self.grid = list(itertools.product(learning_rates, max_depths))
-        self.seed = seed
+    def __init__(self, max_iter: int = 300, learning_rate: float = 0.03, max_depths=(2, 3),
+                 min_samples_leaf: int = 50, seed: int = 7):
+        self.max_iter, self.lr, self.depths = max_iter, learning_rate, max_depths
+        self.min_leaf, self.seed = min_samples_leaf, seed
 
-    def _make(self, lr, depth):
+    def _make(self, depth, n_iter):
         return HistGradientBoostingClassifier(
-            max_iter=self.max_iter, learning_rate=lr, max_depth=depth, l2_regularization=1.0,
-            class_weight="balanced", random_state=self.seed)
+            max_iter=n_iter, learning_rate=self.lr, max_depth=depth, min_samples_leaf=self.min_leaf,
+            l2_regularization=1.0, class_weight="balanced", early_stopping=False, random_state=self.seed)
 
     def fit(self, d: FoldData) -> "TreeModel":
         Xtr, ytr = d.X[d.train], d.y[d.train].astype(int)
-        best, best_score = None, -np.inf
-        for lr, depth in self.grid:
-            m = self._make(lr, depth).fit(Xtr, ytr)
-            if len(d.val) and len(set(d.y[d.val])) > 1:
-                score = balanced_accuracy_score(d.y[d.val].astype(int), m.predict(d.X[d.val]))
-            else:
-                score = 0.0
-            if score > best_score:
-                best, best_score = m, score
-        self.model = best
+        best = (np.inf, self.depths[0], self.max_iter)
+        if len(d.val):
+            yv = d.y[d.val]
+            for depth in self.depths:
+                m = self._make(depth, self.max_iter).fit(Xtr, ytr)
+                for k, p in enumerate(m.staged_predict_proba(d.X[d.val]), start=1):
+                    score = float(np.mean((p[:, 1] - yv) ** 2))
+                    if score < best[0]:
+                        best = (score, depth, k)
+        self.depth, self.n_iter = best[1], best[2]
+        self.model = self._make(self.depth, self.n_iter).fit(Xtr, ytr)
         return self
 
     def predict_proba(self, d: FoldData, rows: np.ndarray) -> np.ndarray:

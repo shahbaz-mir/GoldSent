@@ -25,7 +25,12 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("what", choices=["prices", "mcx-download", "mcx", "cot", "trends", "news", "social", "all"])
     f.add_argument("--start")
     f.add_argument("--end")
-    f.add_argument("--method", help="news: gdelt|newsapi; social: archive|recent")
+    f.add_argument("--method", help="news: bigquery|gdelt|newsapi; social: archive|recent")
+    f.add_argument("--project", help="news --method bigquery: Google Cloud project ID")
+    f.add_argument("--with-titles", action="store_true", default=None,
+                   help="news --method bigquery: also read page titles (bigger scan)")
+    f.add_argument("--max-gb", type=float, help="news --method bigquery: scan budget for this run")
+    f.add_argument("--yes", action="store_true", default=None, help="skip the BigQuery confirmation")
 
     it = sub.add_parser("import-text", help="Add texts from a CSV/parquet file (e.g. a GDELT BigQuery export)")
     it.add_argument("kind", choices=["news", "social"])
@@ -85,7 +90,9 @@ def _run(args, cfg: dict) -> int:
             elif w == "trends":
                 pipeline.fetch_trends(cfg)
             else:
-                pipeline.fetch_text(cfg, w, args.start, args.end, args.method)
+                pipeline.fetch_text(cfg, w, args.start, args.end, args.method,
+                                    bq={"project": args.project, "with_titles": args.with_titles,
+                                        "max_gb": args.max_gb, "assume_yes": args.yes})
     elif args.cmd == "import-text":
         from goldsent.sentiment.sources import load_text_file
         df = load_text_file(args.path, args.text_col, args.time_col, source=Path(args.path).stem)
