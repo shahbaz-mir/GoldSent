@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+# Downloaded data, caches and run outputs
+data/raw/
+data/interim/
+data/processed/
+runs/
+*.parquet
+.env
