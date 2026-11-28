@@ -81,12 +81,17 @@ def read_bhavcopy_dir(directory: str | Path, symbol: str = "GOLD") -> pd.DataFra
     return out[cols].drop_duplicates(["date", "expiry"], keep="last").sort_values(["date", "expiry"])
 
 
-def build_continuous(contracts: pd.DataFrame, roll_days_before_expiry: int = 5) -> pd.DataFrame:
+def build_continuous(contracts: pd.DataFrame, roll_days_before_expiry: int = 5,
+                     roll_rule: str = "oi") -> pd.DataFrame:
     """Near-month continuous series.
 
-    On each date the active contract is the nearest expiry that is more than
-    ``roll_days_before_expiry`` calendar days away. The daily return is the log
-    change of that contract's own close, so rolls do not create jumps.
+    Contracts with ``roll_days_before_expiry`` calendar days or fewer to expiry
+    are never used. With ``roll_rule="oi"`` (default) the series moves to the
+    next contract as soon as that contract's open interest is larger, which is
+    when trading has actually moved there (well before MCX's tender period);
+    it never moves back. With ``roll_rule="days"`` it stays on the nearest
+    eligible expiry. The daily return is the log change of the active
+    contract's own close, so rolls do not create jumps.
     """
     df = contracts.sort_values(["expiry", "date"]).copy()
     # Same-contract previous close: prefer the exchange's value, else the prior row.
@@ -96,7 +101,19 @@ def build_continuous(contracts: pd.DataFrame, roll_days_before_expiry: int = 5) 
 
     days_left = (df["expiry"] - df["date"]).dt.days
     eligible = df[days_left > roll_days_before_expiry]
-    active = eligible.sort_values(["date", "expiry"]).groupby("date").head(1)
+    eligible = eligible.sort_values(["date", "expiry"])
+    if roll_rule == "days":
+        active = eligible.groupby("date").head(1)
+    elif roll_rule == "oi":
+        near_two = eligible.groupby("date").head(2)
+        oi = near_two["open_interest"].fillna(-1)
+        best = near_two.loc[oi.groupby(near_two["date"]).idxmax()]  # ties keep the nearer expiry
+        target = best.set_index("date")["expiry"].sort_index().cummax()  # never roll back
+        keyed = eligible.set_index(["date", "expiry"])
+        keys = pd.MultiIndex.from_arrays([target.index, target.values], names=["date", "expiry"])
+        active = keyed.loc[keyed.index.intersection(keys)].reset_index()
+    else:
+        raise ValueError(f"roll_rule must be 'oi' or 'days', got {roll_rule!r}")
 
     out = active.set_index("date")[["close", "ret", "volume", "open_interest", "expiry"]].sort_index()
     out.index.name = "date"

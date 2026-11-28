@@ -54,3 +54,30 @@ def test_trends_stitch():
     assert s.max() == 100
     assert s.iloc[0] / s.iloc[1] == pytest.approx(0.5)
     assert len(s) == 5
+
+
+def test_real_mcx_bhavcopy_format():
+    """Rows copied from MCX's BhavCopyDateWise file for 27 Nov 2026."""
+    from pathlib import Path
+    contracts = read_bhavcopy_dir(Path(__file__).parent / "fixtures", "GOLD")
+    assert len(contracts) == 6                                  # GOLD futures only: no GOLDM, no options
+    assert (contracts["date"] == pd.Timestamp("2026-11-27")).all()
+    assert contracts["expiry"].min() == pd.Timestamp("2026-12-04")
+    dec = contracts[contracts["expiry"] == "2026-12-04"].iloc[0]
+    assert dec["close"] == 125198 and dec["prev_close"] == 122272 and dec["open_interest"] == 4854
+
+
+def test_oi_roll_moves_early_and_never_back():
+    dates = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"])
+    rows = []
+    # near (expires 2024-02-05) vs next (2024-04-05); next overtakes OI on day 3, near briefly recovers on day 4
+    for d, oi_near, oi_next in zip(dates, [900, 800, 400, 600], [100, 300, 700, 500]):
+        rows.append({"date": d, "expiry": pd.Timestamp("2024-02-05"), "close": 100.0, "prev_close": 99.0,
+                     "open_interest": oi_near, "volume": 1, "open": None, "high": None, "low": None})
+        rows.append({"date": d, "expiry": pd.Timestamp("2024-04-05"), "close": 102.0, "prev_close": 101.0,
+                     "open_interest": oi_next, "volume": 1, "open": None, "high": None, "low": None})
+    c = pd.DataFrame(rows)
+    oi = build_continuous(c, roll_rule="oi")
+    assert oi["expiry"].dt.month.tolist() == [2, 2, 4, 4]
+    days = build_continuous(c, roll_rule="days")
+    assert days["expiry"].dt.month.tolist() == [2, 2, 2, 2]
