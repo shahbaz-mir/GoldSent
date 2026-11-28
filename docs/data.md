@@ -14,11 +14,22 @@
 
 ## MCX bhavcopy
 
-MCX has no free bulk API. On mcxindia.com go to *Market Data → Bhavcopy*, choose a date and
-download the CSV. Save one file per day (any names) in `data/raw/mcx_bhavcopy/`. The loader
-keeps the GOLD futures rows, handles the usual column-name variants and builds a near-month
-continuous series that rolls 5 calendar days before expiry. Returns are always measured
-within one contract, so rolls don't create jumps.
+MCX has no free bulk API. The loader reads the daily *BhavCopyDateWise* CSV from
+mcxindia.com (*Market Data → Bhavcopy*), the same file with columns `Date, Instrument Name,
+Symbol, Expiry Date, Option Type, ...`. Save one file per trading day (any names) in
+`data/raw/mcx_bhavcopy/`. Only `FUTCOM` rows with symbol exactly `GOLD` (the 1 kg contract)
+are kept. GOLDM, GOLDGUINEA, GOLDPETAL, GOLDTEN and options are ignored.
+
+**How much history.** The default evaluation trains on 4 years, tunes on 6 months and tests
+on 3-month blocks. That means at least 5 years of daily files before the first test result.
+The paper's period (2015 to now) is about 2,900 trading days. If you start later, lower
+`evaluation.initial_train_years`.
+
+**Rolling.** The continuous series moves to the next GOLD contract as soon as that contract
+has more open interest (`roll_rule: oi`), and never holds a contract within 5 days of expiry.
+MCX GOLD expires in even months (Feb, Apr, Jun, Aug, Oct, Dec), so the series usually rolls
+about a month before each expiry. Returns are always measured within one contract, so rolls
+don't create jumps.
 
 If you already have a continuous series from another vendor, save it as
 `data/raw/mcx_gold_continuous.csv` with columns `date, close, volume, open_interest, ret`.

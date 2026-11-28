@@ -41,7 +41,7 @@ def fetch_mcx(cfg: dict) -> None:
     m = cfg["sources"]["mcx"]
     if Path(m["bhavcopy_dir"]).is_dir():
         contracts = mcx_mod.read_bhavcopy_dir(m["bhavcopy_dir"], m["symbol"])
-        cont = mcx_mod.build_continuous(contracts, m["roll_days_before_expiry"])
+        cont = mcx_mod.build_continuous(contracts, m["roll_days_before_expiry"], m.get("roll_rule", "oi"))
     elif Path(m["continuous_csv"]).exists():
         cont = mcx_mod.load_continuous_csv(m["continuous_csv"])
     else:

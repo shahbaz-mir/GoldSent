@@ -53,7 +53,8 @@ sources:
     bhavcopy_dir: data/raw/mcx_bhavcopy
     continuous_csv: data/raw/mcx_gold_continuous.csv
     symbol: GOLD
-    roll_days_before_expiry: 5
+    roll_days_before_expiry: 5   # never hold a contract this close to expiry
+    roll_rule: oi                # oi = move when the next contract has more open interest; days = nearest expiry
   cot:
     # CFTC disaggregated futures-only, COMEX gold
     market_code: "088691"
