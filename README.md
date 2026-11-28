@@ -28,7 +28,8 @@ Synthetic numbers mean nothing. They only show that the pipeline works.
 
 ```bash
 goldsent fetch prices          # LBMA gold PM (Yahoo GC=F fallback), USD/INR, DXY, VIX, crude, FRED real yield
-goldsent fetch mcx             # reads MCX bhavcopy CSVs you downloaded (see docs/data.md)
+goldsent fetch mcx-download --start 2016-01-01   # daily MCX bhavcopies (see docs/data.md)
+goldsent fetch mcx             # builds the continuous GOLD series from those files
 goldsent fetch cot             # CFTC disaggregated COT, COMEX gold
 goldsent fetch trends          # Google Trends "gold price", India (optional)
 

@@ -81,3 +81,63 @@ def test_oi_roll_moves_early_and_never_back():
     assert oi["expiry"].dt.month.tolist() == [2, 2, 4, 4]
     days = build_continuous(c, roll_rule="days")
     assert days["expiry"].dt.month.tolist() == [2, 2, 2, 2]
+
+
+class _FakeResponse:
+    def __init__(self, payload, content_type="application/json; charset=utf-8", status=200):
+        self._payload, self.status_code = payload, status
+        self.headers = {"Content-Type": content_type}
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        pass
+
+
+class _FakeSession:
+    def __init__(self, by_date):
+        self.by_date, self.posts = by_date, []
+
+    def get(self, *a, **k):
+        return _FakeResponse({})
+
+    def post(self, url, json, **k):
+        self.posts.append(json["Date"])
+        return _FakeResponse({"d": {"Data": self.by_date.get(json["Date"], [])}})
+
+
+def test_bhavcopy_downloader_writes_loader_compatible_files(tmp_path):
+    from goldsent.data.mcx_download import download_bhavcopies
+
+    def row(sym, expiry, close, prev, oi):
+        return {"InstrumentName": "FUTCOM", "Symbol": sym, "ExpiryDate": expiry, "OptionType": "-",
+                "StrikePrice": 0, "Open": close, "High": close, "Low": close, "Close": close,
+                "PreviousClose": prev, "Volume": 10, "OpenInterest": oi}
+
+    session = _FakeSession({
+        "20240102": [row("GOLD", "05FEB2024", 63000, 62800, 900), row("GOLD", "05APR2024", 63500, 63300, 300),
+                     row("GOLDM", "05FEB2024", 62990, 62790, 5000)],
+        "20240104": [row("GOLD", "05FEB2024", 63200, 63000, 800), row("GOLD", "05APR2024", 63700, 63500, 400)],
+    })
+    s = download_bhavcopies(tmp_path, "2024-01-02", "2024-01-04", sleep=0, session=session)
+    assert s == {"saved": 2, "skipped": 0, "no_trading": 1}       # 3 Jan had no data
+    contracts = read_bhavcopy_dir(tmp_path, "GOLD")
+    assert len(contracts) == 4
+    cont = build_continuous(contracts)
+    assert cont["close"].tolist() == [63000, 63200]
+    # rerun skips saved days and known no-trading days without calling MCX
+    again = download_bhavcopies(tmp_path, "2024-01-02", "2024-01-04", sleep=0, session=session)
+    assert again["skipped"] == 3 and len(session.posts) == 3
+
+
+def test_bhavcopy_downloader_stops_when_blocked(tmp_path):
+    from goldsent.data.mcx_download import BhavcopyBlocked, download_bhavcopies
+
+    class Blocked(_FakeSession):
+        def post(self, *a, **k):
+            return _FakeResponse("<html>", content_type="text/html", status=403)
+
+    with pytest.raises(BhavcopyBlocked):
+        download_bhavcopies(tmp_path, "2024-01-02", "2024-01-03", sleep=0, session=Blocked({}))
+    assert not list(tmp_path.glob("bhav_*.csv"))

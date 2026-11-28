@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     f = sub.add_parser("fetch", help="Download or import source data")
-    f.add_argument("what", choices=["prices", "mcx", "cot", "trends", "news", "social", "all"])
+    f.add_argument("what", choices=["prices", "mcx-download", "mcx", "cot", "trends", "news", "social", "all"])
     f.add_argument("--start")
     f.add_argument("--end")
     f.add_argument("--method", help="news: gdelt|newsapi; social: archive|recent")
@@ -63,6 +63,11 @@ def main(argv: list[str] | None = None) -> int:
         for w in steps:
             if w == "prices":
                 pipeline.fetch_prices(cfg)
+            elif w == "mcx-download":
+                from goldsent.data.mcx_download import download_bhavcopies
+                m = cfg["sources"]["mcx"]
+                download_bhavcopies(m["bhavcopy_dir"], args.start or cfg["period"]["start"],
+                                    args.end or cfg["period"]["end"], m["symbol"])
             elif w == "mcx":
                 pipeline.fetch_mcx(cfg)
             elif w == "cot":
