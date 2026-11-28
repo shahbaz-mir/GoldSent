@@ -67,6 +67,11 @@ sources:
   news:
     gdelt_query: '(gold OR bullion OR XAUUSD OR MCX) (price OR prices OR rally OR futures)'
     newsapi_query: 'gold price OR bullion OR MCX gold'
+    bigquery:                # goldsent fetch news --method bigquery (history from Feb 2015)
+      project: null          # your Google Cloud project ID (or pass --project)
+      with_titles: false     # true also reads page titles: better text, much bigger scan
+      max_gb: 900            # stop before scanning more than this in one run (free tier: 1,000 GB/month)
+      max_per_day: 100       # keep at most this many headlines per day (scoring time)
   reddit:
     subreddits: ["Gold", "Silverbugs", "wallstreetbets", "IndiaInvestments", "IndianStockMarket"]
     keywords: ["gold", "xau", "bullion", "mcx"]

@@ -82,7 +82,7 @@ def fetch_trends(cfg: dict) -> None:
 
 
 def fetch_text(cfg: dict, kind: str, start: str | None = None, end: str | None = None,
-               method: str | None = None) -> None:
+               method: str | None = None, bq: dict | None = None) -> None:
     """Append newly collected texts to raw/<kind>_texts.parquet."""
     from goldsent.sentiment import sources as s
     p_start, p_end = _period(cfg)
@@ -90,8 +90,17 @@ def fetch_text(cfg: dict, kind: str, start: str | None = None, end: str | None =
     src = cfg["sources"]
     if kind == "news":
         method = method or "gdelt"
-        df = (s.fetch_gdelt(src["news"]["gdelt_query"], start, end) if method == "gdelt"
-              else s.fetch_newsapi(src["news"]["newsapi_query"], start, end))
+        if method == "bigquery":
+            from goldsent.sentiment.gdelt_bq import fetch_gdelt_bigquery
+            opts = {**src["news"]["bigquery"], **{k: v for k, v in (bq or {}).items() if v is not None}}
+            df = fetch_gdelt_bigquery(Path(cfg["paths"]["raw"]) / "gdelt_bq", start, end,
+                                      project=opts.get("project"), with_titles=opts.get("with_titles", False),
+                                      max_gb=opts.get("max_gb", 900), max_per_day=opts.get("max_per_day", 100),
+                                      assume_yes=opts.get("assume_yes", False))
+        elif method == "gdelt":
+            df = s.fetch_gdelt(src["news"]["gdelt_query"], start, end)
+        else:
+            df = s.fetch_newsapi(src["news"]["newsapi_query"], start, end)
     elif kind == "social":
         method = method or "archive"
         r = src["reddit"]

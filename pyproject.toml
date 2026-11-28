@@ -24,7 +24,7 @@ deep = ["torch>=2.1"]
 # FinBERT / RoBERTa sentiment scoring
 nlp = ["transformers>=4.40", "torch>=2.1"]
 # Optional data sources
-data = ["yfinance>=0.2.40", "pytrends>=4.9", "praw>=7.7"]
+data = ["yfinance>=0.2.40", "pytrends>=4.9", "praw>=7.7", "google-cloud-bigquery>=3.11", "db-dtypes>=1.1"]
 dev = ["pytest>=7"]
 all = ["goldsent[deep,nlp,data,dev]"]
 

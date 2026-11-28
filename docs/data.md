@@ -55,26 +55,54 @@ If you already have a continuous series from another vendor, save it as
 Include `ret` (the same-contract log return) if you can. Otherwise returns are taken from the
 closes and include roll jumps.
 
-## Historical news
+## Historical news (GDELT on BigQuery)
 
-The GDELT DOC API only covers about the last three months. For 2015 onward, export
-headlines from the GDELT GKG table on BigQuery (free tier is enough if you filter by date
-partition):
+The GDELT DOC API only covers about the last three months. `goldsent fetch news --method
+bigquery` reads gold articles from the GDELT GKG table on Google BigQuery, which covers every
+article since 18 Feb 2015. The BigQuery *sandbox* is free with a Google account (no card)
+and allows 1,000 GB of scanning per month.
 
-```sql
-SELECT
-  PARSE_TIMESTAMP('%Y%m%d%H%M%S', CAST(DATE AS STRING)) AS timestamp,
-  REGEXP_EXTRACT(Extras, r'<PAGE_TITLE>(.*?)</PAGE_TITLE>') AS text,
-  DocumentIdentifier AS id,
-  SourceCommonName AS source
-FROM `gdelt-bq.gdeltv2.gkg_partitioned`
-WHERE _PARTITIONTIME BETWEEN TIMESTAMP('2015-02-18') AND TIMESTAMP('2025-12-31')
-  AND REGEXP_CONTAINS(LOWER(Extras), r'<page_title>[^<]*\b(gold|bullion|xauusd|mcx)\b')
-  AND REGEXP_CONTAINS(V2Themes, r'ECON_|WB_')
+**One-time setup on a Mac**
+
+1. Go to https://console.cloud.google.com, sign in, and create a project (top bar → project
+   picker → *New project*). Name it, e.g. `goldsent`, and note its **Project ID**.
+2. Open https://console.cloud.google.com/bigquery once with that project selected. This
+   turns on the BigQuery sandbox.
+3. Install the Google Cloud command-line tool. Download the macOS package from
+   https://cloud.google.com/sdk/docs/install, or with Homebrew run `brew install --cask google-cloud-sdk`.
+4. Sign in so Python can use BigQuery as you. Replace `YOUR_PROJECT_ID`:
+   ```
+   gcloud auth application-default login
+   gcloud auth application-default set-quota-project YOUR_PROJECT_ID
+   ```
+5. Install the extra packages: `pip install -e ".[all]"`
+
+**Download**
+
+```
+goldsent fetch news --method bigquery --project YOUR_PROJECT_ID --start 2015-02-18
 ```
 
-Save the result as CSV and run `goldsent import-text news gdelt_titles.csv`. Timestamps
-without a timezone are read as UTC.
+It first does a free dry run and prints how many GB each year will scan, then asks before
+running. Each year is saved to `data/raw/gdelt_bq/` as it finishes. If the run would go over
+`--max-gb` (default 900), it stops, and rerunning next month fetches the remaining years.
+
+By default only article URLs are scanned, and the headline is rebuilt from the URL (for
+example `.../gold-prices-hit-record-as-dollar-slides`). `--with-titles` also reads page
+titles. The text is better, but the scan is several times bigger. URLs mentioning gold medals,
+Goldman, golden or Gold Coast are filtered out. At most 100 headlines per day are kept, after
+syndicated duplicates are removed (`sources.news.bigquery.max_per_day`).
+
+Then score and rebuild:
+
+```
+goldsent score news       # FinBERT; uses the Apple GPU (mps) when available
+goldsent build
+goldsent evaluate
+```
+
+Any other headline file can be added with `goldsent import-text news file.csv` (columns
+`timestamp, text`; timestamps without a timezone are read as UTC).
 
 ## When text counts for a trading day
 
