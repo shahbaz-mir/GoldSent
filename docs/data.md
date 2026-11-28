@@ -1,0 +1,53 @@
+# Getting the data
+
+| Source | How | Key needed |
+|---|---|---|
+| LBMA Gold PM | `goldsent fetch prices` (prices.lbma.org.uk JSON) | no |
+| COMEX gold, USD/INR, DXY, VIX, crude | `goldsent fetch prices` (yfinance) | no |
+| 10-year real yield (DFII10) | `goldsent fetch prices` (FRED CSV) | no |
+| MCX gold futures | manual bhavcopy download, then `goldsent fetch mcx` | no |
+| CFTC COT | `goldsent fetch cot` (publicreporting.cftc.gov) | no |
+| Google Trends | `goldsent fetch trends` (pytrends, unofficial and rate-limited) | no |
+| WGC India demand | prepare a CSV by hand (see `goldsent/data/wgc.py`) | free WGC login |
+| News headlines | GDELT (recent), NewsAPI (recent), or import a history file | NewsAPI: `NEWSAPI_KEY` |
+| Reddit posts | Arctic Shift archive (history), PRAW (recent) | PRAW: `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` |
+
+## MCX bhavcopy
+
+MCX has no free bulk API. On mcxindia.com go to *Market Data → Bhavcopy*, choose a date and
+download the CSV. Save one file per day (any names) in `data/raw/mcx_bhavcopy/`. The loader
+keeps the GOLD futures rows, handles the usual column-name variants and builds a near-month
+continuous series that rolls 5 calendar days before expiry. Returns are always measured
+within one contract, so rolls don't create jumps.
+
+If you already have a continuous series from another vendor, save it as
+`data/raw/mcx_gold_continuous.csv` with columns `date, close, volume, open_interest, ret`.
+Include `ret` (the same-contract log return) if you can. Otherwise returns are taken from the
+closes and include roll jumps.
+
+## Historical news
+
+The GDELT DOC API only covers about the last three months. For 2015 onward, export
+headlines from the GDELT GKG table on BigQuery (free tier is enough if you filter by date
+partition):
+
+```sql
+SELECT
+  PARSE_TIMESTAMP('%Y%m%d%H%M%S', CAST(DATE AS STRING)) AS timestamp,
+  REGEXP_EXTRACT(Extras, r'<PAGE_TITLE>(.*?)</PAGE_TITLE>') AS text,
+  DocumentIdentifier AS id,
+  SourceCommonName AS source
+FROM `gdelt-bq.gdeltv2.gkg_partitioned`
+WHERE _PARTITIONTIME BETWEEN TIMESTAMP('2015-02-18') AND TIMESTAMP('2025-12-31')
+  AND REGEXP_CONTAINS(LOWER(Extras), r'<page_title>[^<]*\b(gold|bullion|xauusd|mcx)\b')
+  AND REGEXP_CONTAINS(V2Themes, r'ECON_|WB_')
+```
+
+Save the result as CSV and run `goldsent import-text news gdelt_titles.csv`. Timestamps
+without a timezone are read as UTC.
+
+## When text counts for a trading day
+
+Texts are converted to IST. Anything published before 23:30 IST on day t (the conservative
+MCX gold close) counts for day t. Anything later, or on a holiday, counts for the next
+trading day. Days with no texts get score 0 and count 0.
