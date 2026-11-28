@@ -29,7 +29,9 @@ def make_model(spec: ModelSpec, cfg: dict) -> Model:
         return NaiveMajority()
     if spec.arch == "tree":
         t = mcfg.get("tree", {})
-        return TreeModel(max_iter=t.get("max_iter", 300), seed=mcfg["seed"])
+        return TreeModel(max_iter=t.get("max_iter", 300), learning_rate=t.get("learning_rate", 0.03),
+                         max_depths=tuple(t.get("max_depths", (2, 3))),
+                         min_samples_leaf=t.get("min_samples_leaf", 50), seed=mcfg["seed"])
     from goldsent.models.neural import NeuralModel
     return NeuralModel(spec.arch, **mcfg)
 
@@ -41,7 +43,10 @@ def run_experiment(fs: FeatureSet, specs: list[ModelSpec], cfg: dict,
     targets = targets or [cfg["target"]["market"]]
     horizons = horizons or cfg["target"]["horizons"]
     dates = fs.X.index
-    specs = [s.available(fs.groups) for s in specs]
+    skipped = [s.name for s in specs if not s.runnable(fs.groups)]
+    if skipped:
+        log.warning("Skipping models whose defining data is missing: %s", ", ".join(skipped))
+    specs = [s.available(fs.groups) for s in specs if s.runnable(fs.groups)]
     specs = [s for s in specs if s.groups]
     pred_rows, attn_rows = [], []
 
@@ -86,6 +91,7 @@ def run_experiment(fs: FeatureSet, specs: list[ModelSpec], cfg: dict,
     if attn_rows:
         attn = pd.concat(attn_rows, ignore_index=True)
         results["attention"] = attn.groupby(["target", "horizon", "model"]).mean(numeric_only=True).reset_index()
+    results["skipped"] = skipped
     if out_dir:
         write_outputs(results, Path(out_dir), cfg, specs)
     return results
@@ -141,6 +147,8 @@ def write_outputs(results: dict, out: Path, cfg: dict, specs: list[ModelSpec]) -
              "Walk-forward, expanding window. Metrics on concatenated out-of-sample test blocks.",
              "PT = Pesaran-Timmermann (one-sided p). DM = Diebold-Mariano on Brier loss "
              "(negative statistic = lower loss than the reference).", ""]
+    if results.get("skipped"):
+        parts += [f"Skipped because their data is missing: {', '.join(results['skipped'])}.", ""]
     parts += ["## Models", "", _md_table(pd.DataFrame(
         [{"model": s.name, "architecture": s.arch, "groups": ", ".join(s.groups), "question": s.question}
          for s in specs])), ""]

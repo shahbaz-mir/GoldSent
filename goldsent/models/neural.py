@@ -69,10 +69,16 @@ if torch is not None:
         layer scores the group summaries and gates each one by its weight before
         the output head, so the weight each source receives can differ from day
         to day and can be read back as an explanation of the forecast.
+
+        ``group_dropout`` hides whole groups at random during training (their
+        attention weight is set to zero), so the model cannot lean on a single
+        source and noisy groups are easier to ignore.
         """
 
-        def __init__(self, group_sizes: list[int], group_dim: int, hidden: int, dropout: float):
+        def __init__(self, group_sizes: list[int], group_dim: int, hidden: int, dropout: float,
+                     group_dropout: float = 0.0):
             super().__init__()
+            self.group_dropout = group_dropout
             self.proj = nn.ModuleList([nn.Linear(k, group_dim) for k in group_sizes])
             self.enc = nn.ModuleList([nn.LSTM(group_dim, hidden, batch_first=True) for _ in group_sizes])
             self.tattn = nn.ModuleList([TemporalAttention(hidden) for _ in group_sizes])
@@ -95,7 +101,12 @@ if torch is not None:
                 ctx, _ = self.tattn[g](out)
                 summaries.append(out[:, -1] + ctx)  # latest state plus attended history
             s = torch.stack(summaries, 1) + self.group_embed       # (B, G, H)
-            alpha = torch.softmax(self.fuse_score(torch.tanh(self.fuse_proj(s))).squeeze(-1), dim=1)
+            scores = self.fuse_score(torch.tanh(self.fuse_proj(s))).squeeze(-1)
+            if self.training and self.group_dropout > 0 and self.n_groups > 1:
+                keep = torch.rand_like(scores) >= self.group_dropout
+                keep[keep.sum(1) == 0, 0] = True                     # always keep at least one group
+                scores = scores.masked_fill(~keep, float("-inf"))
+            alpha = torch.softmax(scores, dim=1)
             # Attention gates each group's summary; scaling by G keeps the gated inputs
             # at unit scale when the weights are uniform, so no source is diluted at the start.
             gated = alpha.unsqueeze(-1) * s * self.n_groups
@@ -103,29 +114,41 @@ if torch is not None:
 
 
 class NeuralModel(Model):
-    """Trains one of the networks above with early stopping on the validation block."""
+    """Trains one of the networks above with early stopping on the validation block.
 
-    def __init__(self, arch: str, hidden_size: int = 32, group_dim: int = 16, dropout: float = 0.2,
-                 lr: float = 1e-3, weight_decay: float = 1e-4, batch_size: int = 64,
-                 max_epochs: int = 60, patience: int = 8, min_epochs: int = 10, seed: int = 7, device: str | None = None, **_):
+    Financial direction data is mostly noise, so three things guard against
+    overfitting: (1) optional selection among a few candidate settings
+    (``search``) by validation Brier score, (2) averaging ``n_seeds`` networks
+    trained from different seeds, and (3) early stopping on validation loss.
+    Nothing is ever fitted on the test block.
+    """
+
+    def __init__(self, arch: str, hidden_size: int = 16, group_dim: int = 8, dropout: float = 0.3,
+                 group_dropout: float = 0.15, lr: float = 1e-3, weight_decay: float = 1e-3,
+                 batch_size: int = 64, max_epochs: int = 60, patience: int = 6, min_epochs: int = 3,
+                 n_seeds: int = 3, search: list[dict] | None = None, seed: int = 7,
+                 device: str | None = None, **_):
         _require_torch()
         self.arch = arch
         self.name = arch
-        self.hp = dict(hidden=hidden_size, group_dim=group_dim, dropout=dropout)
-        self.lr, self.wd, self.bs = lr, weight_decay, batch_size
-        self.max_epochs, self.patience, self.seed = max_epochs, patience, seed
+        self.base = dict(hidden_size=hidden_size, group_dim=group_dim, dropout=dropout,
+                         group_dropout=group_dropout, lr=lr, weight_decay=weight_decay)
+        self.bs, self.max_epochs, self.patience, self.seed = batch_size, max_epochs, patience, seed
         self.min_epochs = min(min_epochs, max_epochs)
+        self.n_seeds = max(1, n_seeds)
+        self.search = search or []
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
-    def _build(self, d: FoldData):
+    # ---- building and training one network
+    def _build(self, d: FoldData, hp: dict):
         n = d.X.shape[1]
         if self.arch == "lstm":
-            return LSTMNet(n, self.hp["hidden"], self.hp["dropout"])
+            return LSTMNet(n, hp["hidden_size"], hp["dropout"])
         if self.arch == "lstm_attention":
-            return LSTMAttentionNet(n, self.hp["hidden"], self.hp["dropout"])
+            return LSTMAttentionNet(n, hp["hidden_size"], hp["dropout"])
         if self.arch == "goldsent":
-            net = GoldSentNet([len(s) for _, s in d.group_slices], self.hp["group_dim"],
-                              self.hp["hidden"], self.hp["dropout"])
+            net = GoldSentNet([len(s) for _, s in d.group_slices], hp["group_dim"], hp["hidden_size"],
+                              hp["dropout"], hp["group_dropout"])
             net.set_slices([s for _, s in d.group_slices])
             return net
         raise ValueError(f"Unknown architecture {self.arch}")
@@ -133,64 +156,81 @@ class NeuralModel(Model):
     def _tensor(self, a):
         return torch.as_tensor(a, dtype=torch.float32, device=self.device)
 
-    def fit(self, d: FoldData) -> "NeuralModel":
-        torch.manual_seed(self.seed)
-        rng = np.random.default_rng(self.seed)
-        self.net = self._build(d).to(self.device)
-        if isinstance(self.net, GoldSentNet):
-            self.net.slices = [s.to(self.device) for s in self.net.slices]
+    def _train_one(self, d: FoldData, hp: dict, seed: int):
+        torch.manual_seed(seed)
+        rng = np.random.default_rng(seed)
+        net = self._build(d, hp).to(self.device)
+        if isinstance(net, GoldSentNet):
+            net.slices = [s.to(self.device) for s in net.slices]
         ytr = d.y[d.train]
-        pos = max(ytr.mean(), 1e-3)
+        pos = float(np.clip(ytr.mean(), 1e-3, 1 - 1e-3))
         loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor((1 - pos) / pos, device=self.device))
-        opt = torch.optim.AdamW(self.net.parameters(), lr=self.lr, weight_decay=self.wd)
+        opt = torch.optim.AdamW(net.parameters(), lr=hp["lr"], weight_decay=hp["weight_decay"])
         Xva, yva = self._tensor(d.sequences(d.val)), self._tensor(d.y[d.val])
 
         best_state, best_loss, bad = None, np.inf, 0
         for epoch in range(self.max_epochs):
-            self.net.train()
+            net.train()
             order = rng.permutation(d.train)
             for i in range(0, len(order), self.bs):
                 rows = order[i:i + self.bs]
-                xb, yb = self._tensor(d.sequences(rows)), self._tensor(d.y[rows])
                 opt.zero_grad()
-                logit, _ = self.net(xb)
-                loss = loss_fn(logit, yb)
+                logit, _ = net(self._tensor(d.sequences(rows)))
+                loss = loss_fn(logit, self._tensor(d.y[rows]))
                 loss.backward()
-                nn.utils.clip_grad_norm_(self.net.parameters(), 1.0)
+                nn.utils.clip_grad_norm_(net.parameters(), 1.0)
                 opt.step()
-            # Skip early stopping during warm-up: a near-constant model often has the
-            # lowest validation loss in the first epochs.
             if len(d.val) == 0 or epoch + 1 < self.min_epochs:
                 continue
-            self.net.eval()
+            net.eval()
             with torch.no_grad():
-                vl = loss_fn(self.net(Xva)[0], yva).item()
+                vl = loss_fn(net(Xva)[0], yva).item()
             if vl < best_loss - 1e-4:
-                best_loss, best_state, bad = vl, copy.deepcopy(self.net.state_dict()), 0
+                best_loss, best_state, bad = vl, copy.deepcopy(net.state_dict()), 0
             else:
                 bad += 1
                 if bad >= self.patience:
                     break
         if best_state is not None:
-            self.net.load_state_dict(best_state)
-        return self
+            net.load_state_dict(best_state)
+        net.eval()
+        return net
 
-    def _forward(self, d: FoldData, rows: np.ndarray):
-        self.net.eval()
+    def _run(self, net, d: FoldData, rows: np.ndarray):
         probs, extras = [], []
         with torch.no_grad():
             for i in range(0, len(rows), 1024):
-                logit, extra = self.net(self._tensor(d.sequences(rows[i:i + 1024])))
+                logit, extra = net(self._tensor(d.sequences(rows[i:i + 1024])))
                 probs.append(torch.sigmoid(logit).cpu().numpy())
                 if extra is not None:
                     extras.append(extra.cpu().numpy())
         return np.concatenate(probs), (np.concatenate(extras) if extras else None)
 
+    # ---- public API
+    def fit(self, d: FoldData) -> "NeuralModel":
+        candidates = [{**self.base, **c} for c in self.search] or [self.base]
+        self.chosen = candidates[0]
+        if len(candidates) > 1 and len(d.val):
+            scores = []
+            for hp in candidates:
+                p, _ = self._run(self._train_one(d, hp, self.seed), d, d.val)
+                scores.append(float(np.mean((p - d.y[d.val]) ** 2)))
+            self.chosen = candidates[int(np.argmin(scores))]
+            self.search_scores = scores
+        self.nets = [self._train_one(d, self.chosen, self.seed + k) for k in range(self.n_seeds)]
+        return self
+
+    def _forward(self, d: FoldData, rows: np.ndarray):
+        outs = [self._run(net, d, rows) for net in self.nets]
+        prob = np.mean([o[0] for o in outs], axis=0)
+        extra = np.mean([o[1] for o in outs], axis=0) if outs[0][1] is not None else None
+        return prob, extra
+
     def predict_proba(self, d: FoldData, rows: np.ndarray) -> np.ndarray:
         return self._forward(d, rows)[0]
 
     def explain(self, d: FoldData, rows: np.ndarray) -> pd.DataFrame | None:
-        """Per-day attention weight given to each feature group (GoldSent only)."""
+        """Per-day attention weight given to each feature group (GoldSent only), averaged over seeds."""
         _, alpha = self._forward(d, rows)
         if alpha is None:
             return None
