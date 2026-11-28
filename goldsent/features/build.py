@@ -60,6 +60,8 @@ class FeatureSet:
     @classmethod
     def load(cls, directory: str | Path) -> "FeatureSet":
         d = Path(directory)
+        if not (d / "features.parquet").exists():
+            raise FileNotFoundError(f"No feature table in {d.resolve()}; run `goldsent build` first")
         return cls(
             X=pd.read_parquet(d / "features.parquet"),
             groups=json.loads((d / "groups.json").read_text()),

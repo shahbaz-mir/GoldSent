@@ -25,9 +25,16 @@ bhavcopy per weekday from the endpoint behind the MCX bhavcopy page and saves th
 futures rows as `bhav_YYYYMMDD.csv` in the same layout as the page's CSV download. It waits
 1.5 s between requests (about 70 minutes for ten years) and skips days already saved, so you
 can stop and rerun it to resume. Days that return no GOLD rows (holidays) are listed in
-`_no_trading_days.txt`. Delete that file to retry them. MCX doesn't document this endpoint.
-If it refuses the request, the command stops and says so. In that case use the page's
-download button.
+`_no_trading_days.txt`. Delete that file to retry them. MCX doesn't document this endpoint
+and blocks scripted requests from many networks (HTTP 403). If that happens, use the
+Investing.com download below.
+
+**Investing.com (simplest).** Sign in (free account) at investing.com, open *MCX Gold
+Futures → Historical Data*, set the time frame to Daily and the date range to 2016 through
+today, click *Download*, and save the file as `data/raw/mcx_gold_continuous.csv`. Then run
+`goldsent fetch mcx`. This series has no open interest, and Investing.com rolls the contract
+on its own schedule, so the return on about six roll days a year includes the gap between
+contracts. It's fine for a first run. Use bhavcopies for final results if you can get them.
 
 Note that the *Historical Data → Date Wise / Year Wise* reports on mcxindia.com only contain
 traded lots and turnover, with no prices or open interest. They can't be used here.

@@ -37,16 +37,35 @@ def fetch_prices(cfg: dict) -> None:
     log.info("Saved prices, FX and macro series to %s", cfg["paths"]["raw"])
 
 
+def _find_investing_csv(raw_dir: Path) -> Path | None:
+    """An Investing.com download saved in data/raw under any name (it has a 'Price' column)."""
+    for p in sorted(raw_dir.glob("*.csv")):
+        try:
+            header = p.open(encoding="utf-8-sig").readline().lower()
+        except OSError:
+            continue
+        if "price" in header and "change %" in header:
+            return p
+    return None
+
+
 def fetch_mcx(cfg: dict) -> None:
+    """Build the MCX continuous series from bhavcopies if there are any, else from a continuous CSV."""
     m = cfg["sources"]["mcx"]
-    if Path(m["bhavcopy_dir"]).is_dir():
-        contracts = mcx_mod.read_bhavcopy_dir(m["bhavcopy_dir"], m["symbol"])
+    bhav_dir, cont_csv = Path(m["bhavcopy_dir"]), Path(m["continuous_csv"])
+    if bhav_dir.is_dir() and any(bhav_dir.glob("*.csv")):
+        log.info("Using MCX bhavcopies in %s", bhav_dir)
+        contracts = mcx_mod.read_bhavcopy_dir(bhav_dir, m["symbol"])
         cont = mcx_mod.build_continuous(contracts, m["roll_days_before_expiry"], m.get("roll_rule", "oi"))
-    elif Path(m["continuous_csv"]).exists():
-        cont = mcx_mod.load_continuous_csv(m["continuous_csv"])
     else:
-        raise FileNotFoundError(
-            f"Put MCX bhavcopy CSVs in {m['bhavcopy_dir']} or a continuous series at {m['continuous_csv']}")
+        src = cont_csv if cont_csv.exists() else _find_investing_csv(Path(cfg["paths"]["raw"]))
+        if src is None:
+            raise FileNotFoundError(
+                "No MCX gold data found. Save your Investing.com download as\n"
+                f"  {cont_csv.resolve()}\n"
+                f"or put daily MCX bhavcopy CSVs in\n  {bhav_dir.resolve()}")
+        log.info("Using MCX continuous series from %s", src)
+        cont = mcx_mod.load_continuous_csv(src)
     store.save(cont, "mcx", cfg)
     log.info("Saved MCX continuous series: %d days, %s..%s", len(cont), cont.index[0].date(), cont.index[-1].date())
 

@@ -94,7 +94,10 @@ def fetch_day(session: requests.Session, day: pd.Timestamp, instrument: str = "F
     resp = session.post(API_URL, json={"Date": day.strftime("%Y%m%d"), "InstrumentName": instrument},
                         headers=HEADERS, timeout=60)
     if resp.status_code in (401, 403) or "json" not in resp.headers.get("Content-Type", ""):
-        raise BhavcopyBlocked(f"MCX returned HTTP {resp.status_code} ({resp.headers.get('Content-Type')}) for {day.date()}")
+        raise BhavcopyBlocked(
+            f"MCX refused the automated request (HTTP {resp.status_code}) for {day.date()}. "
+            "MCX blocks scripted downloads from many networks; use the Investing.com CSV "
+            "described in docs/data.md instead.")
     resp.raise_for_status()
     body = resp.json()
     data = body.get("d", body)
