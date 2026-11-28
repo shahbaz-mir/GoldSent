@@ -120,16 +120,38 @@ def build_continuous(contracts: pd.DataFrame, roll_days_before_expiry: int = 5,
     return out
 
 
+def _parse_number(s: pd.Series) -> pd.Series:
+    """Parse numbers like '1,234.5', '12.3K', '1.2M' or '-' (missing)."""
+    s = s.astype(str).str.strip().str.replace(",", "")
+    mult = s.str[-1].map({"K": 1e3, "M": 1e6, "B": 1e9}).fillna(1.0)
+    s = s.where(~s.str[-1].isin(["K", "M", "B"]), s.str[:-1])
+    return pd.to_numeric(s, errors="coerce") * mult
+
+
 def load_continuous_csv(path: str | Path) -> pd.DataFrame:
-    """Load a pre-built continuous series (date, close, volume, open_interest[, ret])."""
-    df = pd.read_csv(path)
+    """Load a pre-built continuous series.
+
+    Accepts either our own layout (date, close, volume, open_interest[, ret]) or
+    an Investing.com "Historical Data" download (Date, Price, Open, High, Low,
+    Vol., Change %). A volume or open-interest column with more than 5% gaps is
+    dropped rather than allowed to knock rows out of the feature table.
+    """
+    df = pd.read_csv(path, thousands=",")
     df.columns = [c.strip().lower() for c in df.columns]
-    df["date"] = pd.to_datetime(df["date"]).dt.normalize()
-    df = df.set_index("date").sort_index()
+    if "price" in df.columns and "close" not in df.columns:  # Investing.com layout
+        df = df.rename(columns={"price": "close", "vol.": "volume"})
+        df["date"] = pd.to_datetime(df["date"], format="mixed")
+        df["close"] = _parse_number(df["close"])
+        if "volume" in df.columns:
+            df["volume"] = _parse_number(df["volume"])
+    df["date"] = pd.to_datetime(df["date"], format="mixed").dt.normalize()
+    df = df.dropna(subset=["close"]).drop_duplicates("date").set_index("date").sort_index()
     if "ret" not in df.columns:
         log.warning("No 'ret' column in %s: returns computed from closes include roll jumps", path)
         df["ret"] = np.log(df["close"]).diff()
     for c in ["volume", "open_interest"]:
-        if c not in df.columns:
+        if c not in df.columns or df[c].isna().mean() > 0.05 or (df[c] <= 0).mean() > 0.05:
             df[c] = np.nan
+        else:
+            df[c] = df[c].where(df[c] > 0).ffill()
     return df[["close", "ret", "volume", "open_interest"]]

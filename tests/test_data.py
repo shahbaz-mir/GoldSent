@@ -141,3 +141,19 @@ def test_bhavcopy_downloader_stops_when_blocked(tmp_path):
     with pytest.raises(BhavcopyBlocked):
         download_bhavcopies(tmp_path, "2024-01-02", "2024-01-03", sleep=0, session=Blocked({}))
     assert not list(tmp_path.glob("bhav_*.csv"))
+
+
+def test_investing_com_csv(tmp_path):
+    from goldsent.data.mcx import load_continuous_csv
+    p = tmp_path / "mcx_gold_continuous.csv"
+    p.write_text(
+        '"Date","Price","Open","High","Low","Vol.","Change %"\n'
+        '"01/05/2016","25,400.0","25,300.0","25,500.0","25,250.0","12.34K","0.40%"\n'
+        '"01/04/2016","25,300.0","25,100.0","25,350.0","25,050.0","-","0.80%"\n'
+        '"01/01/2016","25,100.0","25,000.0","25,150.0","24,990.0","1.98K","0.10%"\n')
+    df = load_continuous_csv(p)
+    assert list(df.index) == list(pd.to_datetime(["2016-01-01", "2016-01-04", "2016-01-05"]))
+    assert df["close"].tolist() == [25100.0, 25300.0, 25400.0]
+    assert df["ret"].iloc[2] == pytest.approx(np.log(25400 / 25300))
+    assert df["volume"].isna().all()          # one gap in three rows is too many to keep
+    assert df["open_interest"].isna().all()
