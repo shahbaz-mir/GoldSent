@@ -44,7 +44,12 @@ goldsent evaluate --ablation --targets mcx,xauusd --horizons 1,3,7
 ```
 
 Each evaluation writes `runs/<timestamp>/` with `report.md`, `metrics.csv`, `dm_tests.csv`,
-`predictions.parquet` and `attention_by_group.csv`. Any source you skip is left out, and
+`predictions.parquet`, `attention_by_group.csv`, `permutation_importance.csv` and `verdict.csv`.
+The report opens with a **Verdict**: only claims that survive a Holm correction across every
+test in the run are listed there. Directional tests use Newey-West errors (h-1 lags), so
+overlapping 3- and 7-day labels are not counted as independent. `--repeats 3` reruns
+everything with three seeds and adds a run-to-run spread table (headline numbers always come
+from the first run, so no seed is picked after seeing results). Any source you skip is left out, and
 models that need it run without it. `goldsent models` lists every model and its inputs.
 
 Settings live in `goldsent/default_config.yaml`. Override them with `goldsent --config my.yaml ...`
@@ -63,7 +68,8 @@ Settings live in `goldsent/default_config.yaml`. Override them with `goldsent --
 | Table III benchmarks, ablation | `goldsent/models/registry.py` |
 | LSTM encoder with attention-based fusion | `goldsent/models/neural.py` (`GoldSentNet`) |
 | Expanding window, 6-month tune, 3-month test, h-day gap | `goldsent/evaluation/walk_forward.py` |
-| Balanced accuracy, MCC, F1, Pesaran–Timmermann, Diebold–Mariano | `goldsent/evaluation/metrics.py` |
+| Balanced accuracy, MCC, F1, Pesaran–Timmermann (plain and overlap-robust), Diebold–Mariano, Holm | `goldsent/evaluation/metrics.py` |
+| Permutation importance per feature group | `goldsent/evaluation/runner.py` (`permutation_losses`) |
 | Festival and high-volatility subsets | `goldsent/evaluation/runner.py` |
 
 ### The GoldSent model

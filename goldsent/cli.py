@@ -52,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--out", help="Output directory (default: runs/<timestamp>)")
     e.add_argument("--fast", action="store_true",
                    help="One seed and no size search for neural models (about 6x faster, noisier)")
+    e.add_argument("--repeats", type=int, default=1,
+                   help="Rerun everything with this many different seeds to measure run-to-run noise")
 
     d = sub.add_parser("demo", help="Run the whole pipeline on synthetic data (no downloads)")
     d.add_argument("--out", default="runs/demo")
@@ -112,7 +114,7 @@ def _run(args, cfg: dict) -> int:
             cfg["model"].update(n_seeds=1, search=[])
         out = args.out or Path(cfg["paths"]["runs"]) / pd.Timestamp.now().strftime("%Y%m%d-%H%M%S")
         run_experiment(fs, get_specs(_parse_list(args.models), args.ablation), cfg,
-                       _parse_list(args.targets), _parse_list(args.horizons, int), out)
+                       _parse_list(args.targets), _parse_list(args.horizons, int), out, repeats=args.repeats)
         print(f"Report written to {Path(out) / 'report.md'}")
     elif args.cmd == "demo":
         run_demo(cfg, args.out, args.quick)
