@@ -61,6 +61,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("models", help="List benchmark and ablation models")
 
+    sv = sub.add_parser("serve", help="Open a local website with the evaluation results")
+    sv.add_argument("--port", type=int, default=8000, help="Port to listen on (default 8000)")
+    sv.add_argument("--runs", help="Folder with run outputs (default: paths.runs in the config, i.e. runs/)")
+    sv.add_argument("--host", default="127.0.0.1",
+                    help="Address to listen on (default 127.0.0.1: only this computer can open it)")
+    sv.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
+
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
@@ -118,6 +125,9 @@ def _run(args, cfg: dict) -> int:
         print(f"Report written to {Path(out) / 'report.md'}")
     elif args.cmd == "demo":
         run_demo(cfg, args.out, args.quick)
+    elif args.cmd == "serve":
+        from goldsent.web import serve
+        serve(args.runs or cfg["paths"]["runs"], args.host, args.port, not args.no_browser)
     elif args.cmd == "models":
         from goldsent.models.registry import BENCHMARKS, ablation_specs
         for s in BENCHMARKS + ablation_specs():

@@ -52,6 +52,20 @@ everything with three seeds and adds a run-to-run spread table (headline numbers
 from the first run, so no seed is picked after seeing results). Any source you skip is left out, and
 models that need it run without it. `goldsent models` lists every model and its inputs.
 
+### Results website
+
+```bash
+goldsent serve                 # opens http://localhost:8000 in your browser
+```
+
+A local website for every run in `runs/`: verdict first, then direction accuracy against the
+coin-flip range, seed spread, Brier and Diebold-Mariano against price_only, permutation
+importance, attention weights, the model list and every table, with a run picker at the top.
+It reads the run folders on each request and checks for new runs every 20 seconds, so a fresh
+`goldsent evaluate` shows up without restarting. Older runs that only have `report.md` work
+too. It listens on 127.0.0.1 only. Options: `--port 9000`, `--runs other/folder`, `--no-browser`.
+Stop it with Ctrl+C.
+
 Settings live in `goldsent/default_config.yaml`. Override them with `goldsent --config my.yaml ...`
 (see `configs/example.yaml`).
 
