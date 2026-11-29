@@ -48,19 +48,50 @@ class TransformerScorer:
         return np.concatenate(out) if out else np.array([])
 
 
-def score_texts(df: pd.DataFrame, scorer: Scorer, cache_path: str | Path | None = None) -> pd.DataFrame:
-    """Add a ``score`` column. Scores are cached by text id so reruns only score new texts."""
-    cache = pd.DataFrame(columns=["id", "score"])
-    if cache_path and Path(cache_path).exists():
-        cache = pd.read_parquet(cache_path)
-    known = dict(zip(cache["id"], cache["score"]))
-    todo = df[~df["id"].isin(known)]
+def _load_cache(cache_path: Path | None) -> dict:
+    if cache_path is None:
+        return {}
+    frames = []
+    if cache_path.exists():
+        frames.append(pd.read_parquet(cache_path))
+    parts = cache_path.with_name(cache_path.stem + "_parts")
+    if parts.is_dir():
+        frames += [pd.read_parquet(f) for f in sorted(parts.glob("*.parquet"))]
+    if not frames:
+        return {}
+    cache = pd.concat(frames, ignore_index=True)
+    return dict(zip(cache["id"], cache["score"]))
+
+
+def score_texts(df: pd.DataFrame, scorer: Scorer, cache_path: str | Path | None = None,
+                chunk_size: int = 2000) -> pd.DataFrame:
+    """Add a ``score`` column, caching scores by text id.
+
+    Scores are saved every ``chunk_size`` texts, so an interrupted run resumes
+    where it stopped instead of starting again. When scoring finishes, the
+    chunk files are merged into ``cache_path``.
+    """
+    cache_path = Path(cache_path) if cache_path else None
+    known = _load_cache(cache_path)
+    todo = df[~df["id"].isin(known)].drop_duplicates("id")
     if len(todo):
-        log.info("Scoring %d new texts (%d cached)", len(todo), len(df) - len(todo))
-        new = scorer(todo["text"].tolist())
-        known.update(zip(todo["id"], new))
+        log.info("Scoring %d new texts (%d already cached)", len(todo), len(df) - len(todo))
+        parts = cache_path.with_name(cache_path.stem + "_parts") if cache_path else None
+        if parts:
+            parts.mkdir(parents=True, exist_ok=True)
+        for i in range(0, len(todo), chunk_size):
+            chunk = todo.iloc[i:i + chunk_size]
+            new = scorer(chunk["text"].tolist())
+            known.update(zip(chunk["id"], new))
+            if parts:
+                pd.DataFrame({"id": chunk["id"].to_numpy(), "score": new}).to_parquet(
+                    parts / f"part-{pd.Timestamp.now():%Y%m%d%H%M%S%f}.parquet")
+            log.info("Scored %d / %d", min(i + chunk_size, len(todo)), len(todo))
         if cache_path:
             pd.DataFrame({"id": list(known), "score": list(known.values())}).to_parquet(cache_path)
+            for f in parts.glob("*.parquet"):
+                f.unlink()
+            parts.rmdir()
     out = df.copy()
     out["score"] = out["id"].map(known).astype(float)
     return out
@@ -88,10 +119,29 @@ def assign_trading_day(timestamps: pd.Series, trading_index: pd.DatetimeIndex,
 
 def daily_sentiment(scored: pd.DataFrame, trading_index: pd.DatetimeIndex,
                     tz: str = "Asia/Kolkata", close_time: str = "23:30") -> pd.DataFrame:
-    """Daily mean score and count per trading day (``score`` is NaN on days with no texts)."""
+    """Daily sentiment per trading day.
+
+    Columns: ``score`` (mean model score, NaN on days without texts), ``count``,
+    ``score_std`` (disagreement between texts), ``gold_score`` (model score
+    weighted by gold relevance), ``gold_dir`` (mean gold direction from the
+    headline wording, see :mod:`goldsent.sentiment.gold_lexicon`) and
+    ``gold_count`` (texts whose lead is about gold).
+    """
+    from goldsent.sentiment.gold_lexicon import add_gold_columns
+
     day = assign_trading_day(scored["timestamp"], trading_index, tz, close_time)
-    g = scored.assign(day=day).dropna(subset=["day", "score"]).groupby("day")["score"]
-    out = pd.DataFrame({"score": g.mean(), "count": g.size().astype(float)}).reindex(trading_index)
-    out["count"] = out["count"].fillna(0.0)
+    d = add_gold_columns(scored.assign(day=day).dropna(subset=["day", "score"]))
+    d["w_score"] = d["score"] * d["relevance"]
+    g = d.groupby("day")
+    rel = g["relevance"].sum()
+    out = pd.DataFrame({
+        "score": g["score"].mean(),
+        "count": g.size().astype(float),
+        "score_std": g["score"].std(),
+        "gold_score": (g["w_score"].sum() / rel).where(rel > 0),
+        "gold_dir": g["direction"].mean(),
+        "gold_count": g["relevance"].apply(lambda r: float((r >= 1).sum())),
+    }).reindex(trading_index)
+    out[["count", "gold_count"]] = out[["count", "gold_count"]].fillna(0.0)
     out.index.name = "date"
     return out

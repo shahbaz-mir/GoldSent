@@ -50,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--targets", help="mcx,xauusd (default: mcx)")
     e.add_argument("--horizons", help="e.g. 1,3,7")
     e.add_argument("--out", help="Output directory (default: runs/<timestamp>)")
+    e.add_argument("--fast", action="store_true",
+                   help="One seed and no size search for neural models (about 6x faster, noisier)")
 
     d = sub.add_parser("demo", help="Run the whole pipeline on synthetic data (no downloads)")
     d.add_argument("--out", default="runs/demo")
@@ -106,6 +108,8 @@ def _run(args, cfg: dict) -> int:
         from goldsent.features.build import FeatureSet
         from goldsent.models.registry import get_specs
         fs = FeatureSet.load(cfg["paths"]["processed"])
+        if args.fast:
+            cfg["model"].update(n_seeds=1, search=[])
         out = args.out or Path(cfg["paths"]["runs"]) / pd.Timestamp.now().strftime("%Y%m%d-%H%M%S")
         run_experiment(fs, get_specs(_parse_list(args.models), args.ablation), cfg,
                        _parse_list(args.targets), _parse_list(args.horizons, int), out)
