@@ -35,7 +35,7 @@ goldsent = "goldsent.cli:main"
 include = ["goldsent*"]
 
 [tool.setuptools.package-data]
-goldsent = ["default_config.yaml", "reference/*.yaml"]
+goldsent = ["default_config.yaml", "reference/*.yaml", "web/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
