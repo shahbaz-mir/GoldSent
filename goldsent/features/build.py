@@ -163,7 +163,7 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
     # --- Text sentiment (already aggregated to trading days before the MCX close)
     for name, df in [("news", raw.news_daily), ("social", raw.social_daily)]:
         if df is not None:
-            blocks[name] = text_features(name, df.reindex(idx))
+            blocks[name] = text_features(name, df.reindex(idx), cfg["features"].get("text_columns"))
 
     # --- Assemble, drop empty columns, record groups
     groups: dict[str, list[str]] = {}
@@ -193,8 +193,12 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
     return FeatureSet(X=X, groups=groups, targets=targets.loc[X.index], meta=meta.loc[X.index])
 
 
-def text_features(name: str, d: pd.DataFrame) -> pd.DataFrame:
-    """Daily text features; every rolling window looks only backwards."""
+def text_features(name: str, d: pd.DataFrame, keep: list[str] | None = None) -> pd.DataFrame:
+    """Daily text features; every rolling window looks only backwards.
+
+    ``keep`` limits the output to these features (names without the ``news_``
+    prefix, e.g. ``["score", "gold_dir"]``); None keeps all of them.
+    """
     score = d["score"].fillna(0.0)
     log_count = np.log1p(d["count"].fillna(0.0))
     roll = log_count.rolling(20, min_periods=5)
@@ -210,6 +214,9 @@ def text_features(name: str, d: pd.DataFrame) -> pd.DataFrame:
         cols[f"{name}_gold_score"] = d["gold_score"].fillna(0.0)
         cols[f"{name}_gold_dir"] = d["gold_dir"].fillna(0.0)
         cols[f"{name}_gold_dir_5d"] = d["gold_dir"].fillna(0.0).rolling(5, min_periods=1).mean()
+    if keep:
+        wanted = {f"{name}_{k}" for k in keep}
+        cols = {k: v for k, v in cols.items() if k in wanted} or cols  # fall back if none exist
     return pd.DataFrame(cols, index=d.index)
 
 

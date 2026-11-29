@@ -86,6 +86,10 @@ features:
   vol_window: 20           # realised volatility window for the high-volatility subset
   festival_window: 5       # trading days up to and including the festival
   duty_change_window: 5    # trading days after a duty change
+  # Text features kept per source (news_*, social_*). The fuller set (log_count,
+  # count_z, score_std, gold_score) added inputs without adding signal in earlier
+  # runs, so the default is the lean set. Use null to keep everything.
+  text_columns: [score, score_5d, gold_dir, gold_dir_5d]
 
 target:
   market: mcx              # primary target; xauusd is reported as secondary
@@ -97,6 +101,11 @@ evaluation:
   test_months: 3
   step_months: 3
   high_vol_quantile: 0.75  # threshold fitted on the training window
+  # Permutation importance: after each fold, shuffle one feature group's values
+  # across the test days and measure how much the Brier score worsens.
+  importance_models: [goldsent, full_tree]
+  importance_repeats: 3
+  significance: 0.05       # family-wise level for the Holm-adjusted verdict in the report
 
 model:
   seq_len: 20

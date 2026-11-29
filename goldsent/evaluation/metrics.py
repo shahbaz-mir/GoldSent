@@ -8,7 +8,7 @@ from scipy import stats
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score, matthews_corrcoef
 
 
-def classification_metrics(y: np.ndarray, prob: np.ndarray, threshold: float = 0.5) -> dict:
+def classification_metrics(y: np.ndarray, prob: np.ndarray, threshold: float = 0.5, horizon: int = 1) -> dict:
     y = np.asarray(y, dtype=int)
     prob = np.asarray(prob, dtype=float)
     pred = (prob >= threshold).astype(int)
@@ -25,6 +25,52 @@ def classification_metrics(y: np.ndarray, prob: np.ndarray, threshold: float = 0
     }
     pt = pesaran_timmermann(y, pred)
     out["pt_stat"], out["pt_pvalue"] = pt
+    out["pt_hac_stat"], out["pt_hac_pvalue"] = directional_test_hac(y, pred, horizon)
+    return out
+
+
+def directional_test_hac(y: np.ndarray, pred: np.ndarray, horizon: int = 1) -> tuple[float, float]:
+    """Directional accuracy test that stays valid when h-day labels overlap.
+
+    Regresses the realised up indicator on the predicted up indicator and tests
+    the slope with a Newey-West (Bartlett) standard error using ``horizon - 1``
+    lags (heteroskedasticity-robust only for h = 1). Under independence the slope
+    is zero; it is the regression form of the Pesaran-Timmermann test, whose
+    plain version treats overlapping 3- and 7-day labels as independent and so
+    overstates significance. Returns (t statistic, one-sided p-value).
+    """
+    y = np.asarray(y, dtype=float)
+    z = np.asarray(pred, dtype=float)
+    n = len(y)
+    if n < 10 or z.std() == 0 or y.std() == 0:
+        return float("nan"), float("nan")
+    zc = z - z.mean()
+    beta = np.dot(zc, y - y.mean()) / np.dot(zc, zc)
+    u = (y - y.mean()) - beta * zc
+    g = zc * u
+    s = np.dot(g, g)
+    for k in range(1, max(int(horizon), 1)):
+        s += 2 * (1 - k / horizon) * np.dot(g[k:], g[:-k])
+    if s <= 0:
+        return float("nan"), float("nan")
+    se = math.sqrt(s) / np.dot(zc, zc)
+    t = beta / se
+    return float(t), float(1 - stats.norm.cdf(t))
+
+
+def holm(pvalues) -> np.ndarray:
+    """Holm-Bonferroni adjusted p-values (nan entries are ignored and stay nan)."""
+    p = np.asarray(pvalues, dtype=float)
+    out = np.full_like(p, np.nan)
+    ok = np.where(~np.isnan(p))[0]
+    if len(ok) == 0:
+        return out
+    order = ok[np.argsort(p[ok])]
+    m = len(order)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * p[i]))
+        out[i] = running
     return out
 
 
