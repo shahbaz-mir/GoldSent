@@ -90,7 +90,16 @@ def run_experiment(fs: FeatureSet, specs: list[ModelSpec], cfg: dict,
     results["predictions"] = preds
     if attn_rows:
         attn = pd.concat(attn_rows, ignore_index=True)
-        results["attention"] = attn.groupby(["target", "horizon", "model"]).mean(numeric_only=True).reset_index()
+        w = attn.drop(columns=["date", "target", "horizon", "model"])
+        p = w.to_numpy(dtype=float)
+        # Per-day entropy scaled to [0, 1]: 1 = equal weight on every group, 0 = all weight on one.
+        ent = -(np.where(p > 0, p * np.log(np.where(p > 0, p, 1)), 0)).sum(1) / np.log(max(p.shape[1], 2))
+        attn = attn.assign(entropy=ent, top_group=w.idxmax(axis=1))
+        summary = attn.groupby(["target", "horizon", "model"]).mean(numeric_only=True)
+        summary["most_often_top"] = attn.groupby(["target", "horizon", "model"])["top_group"].agg(
+            lambda s: s.value_counts().index[0])
+        results["attention"] = summary.reset_index()
+        results["attention_daily"] = attn
     results["skipped"] = skipped
     if out_dir:
         write_outputs(results, Path(out_dir), cfg, specs)
@@ -140,6 +149,7 @@ def write_outputs(results: dict, out: Path, cfg: dict, specs: list[ModelSpec]) -
     results["dm"].to_csv(out / "dm_tests.csv", index=False)
     if "attention" in results:
         results["attention"].to_csv(out / "attention_by_group.csv", index=False)
+        results["attention_daily"].to_parquet(out / "attention_daily.parquet")
     (out / "config.json").write_text(json.dumps(cfg, indent=2, default=str))
 
     m = results["metrics"]
@@ -161,12 +171,15 @@ def write_outputs(results: dict, out: Path, cfg: dict, specs: list[ModelSpec]) -
                 continue
             parts += ["", f"**Subset: {subset}**", "", _md_table(s[keep].sort_values("mcc", ascending=False))]
         dm = results["dm"]
-        dm = dm[(dm["target"] == market) & (dm["horizon"] == h)]
+        if not dm.empty:
+            dm = dm[(dm["target"] == market) & (dm["horizon"] == h)]
         if not dm.empty:
             parts += ["", "**Diebold-Mariano vs references**", "",
                       _md_table(dm[["model", "reference", "n", "dm_stat", "dm_pvalue"]])]
         parts.append("")
     if "attention" in results:
         parts += ["## Mean attention weight by feature group (GoldSent models)", "",
-                  _md_table(results["attention"]), ""]
+                  "`entropy` is the mean per-day attention entropy scaled to 0-1 (1 = equal weight on all "
+                  "groups, 0 = one group). `most_often_top` is the group with the largest weight on the most days.",
+                  "", _md_table(results["attention"]), ""]
     (out / "report.md").write_text("\n".join(parts))

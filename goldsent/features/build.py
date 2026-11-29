@@ -163,11 +163,7 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
     # --- Text sentiment (already aggregated to trading days before the MCX close)
     for name, df in [("news", raw.news_daily), ("social", raw.social_daily)]:
         if df is not None:
-            d = df.reindex(idx)
-            blocks[name] = pd.DataFrame({
-                f"{name}_score": d["score"].fillna(0.0),
-                f"{name}_log_count": np.log1p(d["count"].fillna(0.0)),
-            }, index=idx)
+            blocks[name] = text_features(name, df.reindex(idx))
 
     # --- Assemble, drop empty columns, record groups
     groups: dict[str, list[str]] = {}
@@ -195,6 +191,26 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
     log.info("Feature table starts %s (latest-starting column: %s)", start.date(), first_valid.idxmax())
     X = X.loc[keep]
     return FeatureSet(X=X, groups=groups, targets=targets.loc[X.index], meta=meta.loc[X.index])
+
+
+def text_features(name: str, d: pd.DataFrame) -> pd.DataFrame:
+    """Daily text features; every rolling window looks only backwards."""
+    score = d["score"].fillna(0.0)
+    log_count = np.log1p(d["count"].fillna(0.0))
+    roll = log_count.rolling(20, min_periods=5)
+    cols = {
+        f"{name}_score": score,
+        f"{name}_log_count": log_count,
+        f"{name}_score_5d": score.rolling(5, min_periods=1).mean(),
+        f"{name}_count_z": ((log_count - roll.mean()) / roll.std()).replace([np.inf, -np.inf], np.nan).fillna(0.0),
+    }
+    if "score_std" in d:
+        cols[f"{name}_score_std"] = d["score_std"].fillna(0.0)
+    if "gold_score" in d:
+        cols[f"{name}_gold_score"] = d["gold_score"].fillna(0.0)
+        cols[f"{name}_gold_dir"] = d["gold_dir"].fillna(0.0)
+        cols[f"{name}_gold_dir_5d"] = d["gold_dir"].fillna(0.0).rolling(5, min_periods=1).mean()
+    return pd.DataFrame(cols, index=d.index)
 
 
 def make_targets(mcx_ret: pd.Series, xau_close: pd.Series, idx: pd.DatetimeIndex,

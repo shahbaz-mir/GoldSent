@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import math
 
 import numpy as np
 import pandas as pd
@@ -73,12 +74,23 @@ if torch is not None:
         ``group_dropout`` hides whole groups at random during training (their
         attention weight is set to zero), so the model cannot lean on a single
         source and noisy groups are easier to ignore.
+
+        The fused representation is the attention-weighted *sum* of the group
+        summaries, read by one shared head. (An earlier version concatenated
+        the gated summaries; the head could then re-weight groups on its own,
+        so the attention weights got almost no gradient and stayed near
+        uniform.) A learnable temperature lets the weights sharpen, and
+        ``entropy_weight`` adds a small penalty on attention entropy during
+        training to favour a few sources per day.
         """
 
         def __init__(self, group_sizes: list[int], group_dim: int, hidden: int, dropout: float,
-                     group_dropout: float = 0.0):
+                     group_dropout: float = 0.0, entropy_weight: float = 0.0):
             super().__init__()
             self.group_dropout = group_dropout
+            self.entropy_weight = entropy_weight
+            self.log_temp = nn.Parameter(torch.zeros(()))
+            self.last_entropy = None
             self.proj = nn.ModuleList([nn.Linear(k, group_dim) for k in group_sizes])
             self.enc = nn.ModuleList([nn.LSTM(group_dim, hidden, batch_first=True) for _ in group_sizes])
             self.tattn = nn.ModuleList([TemporalAttention(hidden) for _ in group_sizes])
@@ -86,7 +98,8 @@ if torch is not None:
             self.fuse_proj = nn.Linear(hidden, hidden)
             self.fuse_score = nn.Linear(hidden, 1, bias=False)
             self.n_groups = len(group_sizes)
-            self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden * len(group_sizes), hidden),
+            self.norm = nn.LayerNorm(hidden)
+            self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden, hidden),
                                       nn.GELU(), nn.Dropout(dropout), nn.Linear(hidden, 1))
             self.slices: list[torch.Tensor] = []
 
@@ -100,17 +113,17 @@ if torch is not None:
                 out, _ = self.enc[g](z)
                 ctx, _ = self.tattn[g](out)
                 summaries.append(out[:, -1] + ctx)  # latest state plus attended history
-            s = torch.stack(summaries, 1) + self.group_embed       # (B, G, H)
-            scores = self.fuse_score(torch.tanh(self.fuse_proj(s))).squeeze(-1)
+            s = self.norm(torch.stack(summaries, 1)) + self.group_embed   # (B, G, H), groups on one scale
+            scores = self.fuse_score(torch.tanh(self.fuse_proj(s))).squeeze(-1) / self.log_temp.exp()
             if self.training and self.group_dropout > 0 and self.n_groups > 1:
                 keep = torch.rand_like(scores) >= self.group_dropout
                 keep[keep.sum(1) == 0, 0] = True                     # always keep at least one group
                 scores = scores.masked_fill(~keep, float("-inf"))
             alpha = torch.softmax(scores, dim=1)
-            # Attention gates each group's summary; scaling by G keeps the gated inputs
-            # at unit scale when the weights are uniform, so no source is diluted at the start.
-            gated = alpha.unsqueeze(-1) * s * self.n_groups
-            return self.head(gated.flatten(1)).squeeze(-1), alpha
+            ent = -(alpha * torch.log(alpha.clamp_min(1e-9))).sum(1).mean()
+            self.last_entropy = ent / math.log(max(self.n_groups, 2))   # 1 = uniform, 0 = one group
+            fused = (alpha.unsqueeze(-1) * s).sum(1)
+            return self.head(fused).squeeze(-1), alpha
 
 
 class NeuralModel(Model):
@@ -124,7 +137,7 @@ class NeuralModel(Model):
     """
 
     def __init__(self, arch: str, hidden_size: int = 16, group_dim: int = 8, dropout: float = 0.3,
-                 group_dropout: float = 0.15, lr: float = 1e-3, weight_decay: float = 1e-3,
+                 group_dropout: float = 0.15, entropy_weight: float = 0.01, lr: float = 1e-3, weight_decay: float = 1e-3,
                  batch_size: int = 64, max_epochs: int = 60, patience: int = 6, min_epochs: int = 3,
                  n_seeds: int = 3, search: list[dict] | None = None, seed: int = 7,
                  device: str | None = None, **_):
@@ -132,7 +145,8 @@ class NeuralModel(Model):
         self.arch = arch
         self.name = arch
         self.base = dict(hidden_size=hidden_size, group_dim=group_dim, dropout=dropout,
-                         group_dropout=group_dropout, lr=lr, weight_decay=weight_decay)
+                         group_dropout=group_dropout, entropy_weight=entropy_weight, lr=lr,
+                         weight_decay=weight_decay)
         self.bs, self.max_epochs, self.patience, self.seed = batch_size, max_epochs, patience, seed
         self.min_epochs = min(min_epochs, max_epochs)
         self.n_seeds = max(1, n_seeds)
@@ -148,7 +162,7 @@ class NeuralModel(Model):
             return LSTMAttentionNet(n, hp["hidden_size"], hp["dropout"])
         if self.arch == "goldsent":
             net = GoldSentNet([len(s) for _, s in d.group_slices], hp["group_dim"], hp["hidden_size"],
-                              hp["dropout"], hp["group_dropout"])
+                              hp["dropout"], hp["group_dropout"], hp.get("entropy_weight", 0.0))
             net.set_slices([s for _, s in d.group_slices])
             return net
         raise ValueError(f"Unknown architecture {self.arch}")
@@ -177,6 +191,8 @@ class NeuralModel(Model):
                 opt.zero_grad()
                 logit, _ = net(self._tensor(d.sequences(rows)))
                 loss = loss_fn(logit, self._tensor(d.y[rows]))
+                if getattr(net, "entropy_weight", 0) and net.last_entropy is not None:
+                    loss = loss + net.entropy_weight * net.last_entropy
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 1.0)
                 opt.step()

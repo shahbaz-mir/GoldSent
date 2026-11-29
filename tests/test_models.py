@@ -72,3 +72,11 @@ def test_search_and_seed_ensemble(fold):
                     search=[{"hidden_size": 8, "group_dim": 4}, {"hidden_size": 16}]).fit(fold)
     assert len(m.nets) == 2 and len(m.search_scores) == 2
     assert m.chosen in [{**m.base, "hidden_size": 8, "group_dim": 4}, {**m.base, "hidden_size": 16}]
+
+
+def test_goldsent_attention_discriminates_between_groups(fold):
+    """On synthetic data where price and cross-market groups carry the signal, attention is not uniform."""
+    m = NeuralModel("goldsent", n_seeds=1, max_epochs=30, min_epochs=5, patience=6).fit(fold)
+    att = m.explain(fold, fold.test).mean()
+    assert att.max() > 2.0 / len(att)
+    assert m.nets[0].last_entropy is not None
