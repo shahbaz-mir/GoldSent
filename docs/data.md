@@ -118,8 +118,10 @@ pytrends, the unofficial Python client, is no longer reliable, so download the f
 
 1. Open https://trends.google.com/trends/explore, set the region to **India** and type the
    search term **gold price**.
-2. Set the time range to **Custom time range**, for example 1 Jan 2014 to 31 Dec 2018. Keep each
-   window at **5 years or less**, otherwise Google gives monthly numbers and the file is refused.
+2. Set the time range to **Custom time range**, for example 1 Jan 2014 to 31 Dec 2018. For windows
+   this long the current Trends site gives **monthly** numbers. That is fine: each month is
+   stamped at its last day and used only from a week after it ends. All files must have the same
+   frequency, so download every window with the same length.
 3. Click the download icon (arrow) on the *Interest over time* chart. Save the CSV into
    `data/raw/trends/` (any name).
 4. Repeat for the windows 1 Jun 2018 to 31 May 2023 and 1 Dec 2022 to today. Each window must

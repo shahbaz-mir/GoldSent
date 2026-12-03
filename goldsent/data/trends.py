@@ -65,6 +65,12 @@ def read_trends_csv(path) -> pd.DataFrame:
     Handles the classic layout (``Category: ...`` line, blank line, then
     ``Week,gold price: (India)``) and the newer one that starts straight with the
     header. Values of ``<1`` count as 0.5. Returns one column per search term.
+
+    Weekly rows keep their week-start date. Monthly rows (what the current Trends
+    site gives for long windows) are re-stamped to the last day of their month,
+    because the value describes the whole month, and a month that has not ended
+    yet is dropped. ``features.alignment`` then adds the usual release lag, so a
+    month is used only from a week after it ends.
     """
     lines = open(path, encoding="utf-8-sig").read().splitlines()
     start = next((i for i, ln in enumerate(lines)
@@ -78,11 +84,15 @@ def read_trends_csv(path) -> pd.DataFrame:
     df.index = idx
     df.columns = [c.split(":")[0].strip().strip('"').lower() for c in df.columns]
     df = df.replace("<1", 0.5).apply(pd.to_numeric, errors="coerce")
-    step = pd.Series(idx).diff().median()
-    if pd.notna(step) and step > pd.Timedelta(days=8):
-        raise ValueError(f"{path}: this file is monthly. Download windows of 5 years or less so "
-                         "Google gives weekly numbers")
-    return df.sort_index()
+    df = df.sort_index()
+    step = pd.Series(df.index).diff().median()
+    if pd.notna(step) and step > pd.Timedelta(days=20):
+        df.index = (df.index + pd.offsets.MonthEnd(0)).rename("date")
+        df = df[df.index < pd.Timestamp.today().normalize()]
+        df.attrs["freq"] = "monthly"
+    else:
+        df.attrs["freq"] = "weekly"
+    return df
 
 
 def load_trends_csvs(paths) -> pd.DataFrame:
@@ -92,6 +102,10 @@ def load_trends_csvs(paths) -> pd.DataFrame:
     and the terms are averaged into ``value`` (week start dates).
     """
     frames = [read_trends_csv(p) for p in paths]
+    freqs = {f.attrs.get("freq") for f in frames}
+    if len(freqs) > 1:
+        raise ValueError("Some Trends files are weekly and some monthly. Download every window with "
+                         "the same length so they all have the same frequency")
     terms = sorted({c for f in frames for c in f.columns})
     series = []
     for term in terms:
@@ -114,6 +128,7 @@ def load_trends_csvs(paths) -> pd.DataFrame:
     for term in wide.columns:
         out[f"term_{term}"] = wide[term]
     out.index.name = "date"
-    log.info("Google Trends: %d weeks, %s..%s, terms: %s", len(out), out.index[0].date(),
+    out.attrs["freq"] = freqs.pop()
+    log.info("Google Trends (%s): %d rows, %s..%s, terms: %s", out.attrs["freq"], len(out), out.index[0].date(),
              out.index[-1].date(), ", ".join(terms))
     return out

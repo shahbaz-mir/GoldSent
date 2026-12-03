@@ -17,7 +17,7 @@ WGC or other India demand data). This test asks one question: does adding them h
 | Group | Inputs | Source |
 |---|---|---|
 | demand | `parity_gap`, `parity_gap_chg5`: MCX price over the landed cost of imported gold (world price x USD/INR x (1 + import duty)) | already downloaded data + `india_calendar.yaml` |
-| demand | `trends`, `trends_chg`: Google Trends India, weekly, average of the downloaded search terms | trends.google.com CSVs |
+| demand | `trends`, `trends_chg`: Google Trends India, average of the downloaded search terms (monthly, see "Data actually used") | trends.google.com CSVs |
 | demand | `india_imports_yoy`, `india_etf_flow`: monthly gold imports (12-month change) and gold ETF net flows (scaled) | Ministry of Commerce, AMFI / WGC |
 | demand | `wgc_jewellery_yoy`, `wgc_barcoin_yoy`: quarterly WGC India demand | WGC Goldhub |
 | social | `social_score`, `social_score_5d` (and gold direction if available) | Reddit via Arctic Shift, RoBERTa sentiment |
@@ -75,7 +75,16 @@ number of runs made. A negative result is a result.
 
 ## Data actually used
 
-_Filled in after the data is collected and before running the evaluation._
+Recorded on 3 December 2026, before the pre-registered evaluation was run.
+
+* **Import parity gap:** used (computed from the existing MCX, gold and USD/INR data).
+* **Google Trends:** used. Search term "gold price", India, three windows (Dec 2013–Dec 2018,
+  May 2018–May 2023, Nov 2022–Nov 2026) stitched on their overlaps. The Trends site gave
+  **monthly** values for these windows, not weekly. Each month is used from 7 days after it ends.
+* **Reddit (social):** planned (Arctic Shift archive, from 2015). If the download fails or
+  returns too few posts, it is left out and that is recorded here before the evaluation runs.
+* **WGC quarterly demand:** not used (skipped).
+* **Monthly imports and gold ETF flows:** not used (skipped).
 
 ## Changes
 
