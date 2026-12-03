@@ -22,3 +22,14 @@ def implied_premium(mcx_inr_per_10g: pd.Series, usdinr: pd.Series, xauusd: pd.Se
 
 def log_return(s: pd.Series, periods: int = 1) -> pd.Series:
     return np.log(s).diff(periods)
+
+
+def import_parity_gap(premium: pd.Series, duty_rate_pct: pd.Series) -> pd.Series:
+    """MCX price relative to the landed cost of imported gold (world price x FX x (1 + duty)).
+
+    ``premium`` is :func:`implied_premium`. Dividing out the duty removes the step
+    changes when the duty is revised, so what is left is the local premium or
+    discount: positive when Indian buyers pay above import parity (strong local
+    demand), negative when dealers have to offer discounts (weak demand).
+    """
+    return (1.0 + premium) / (1.0 + duty_rate_pct / 100.0) - 1.0

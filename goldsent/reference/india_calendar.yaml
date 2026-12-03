@@ -96,6 +96,12 @@ rbi_mpc:
   - 2025-08-06
   - 2025-10-01
   - 2025-12-05
+  - 2026-02-06
+  - 2026-04-08
+  - 2026-06-05
+  - 2026-08-05
+  - 2026-10-07
+  - 2026-12-04
 
 # Effective customs duty on gold (basic customs duty + AIDC/SWS where applicable),
 # in percent, as a step series from the effective date. Verify against CBIC.
@@ -105,6 +111,8 @@ import_duty:
   - {date: 2021-02-02, rate: 10.75}
   - {date: 2022-07-01, rate: 15.0}
   - {date: 2024-07-23, rate: 6.0}
+  # Notifications 15-18/2026-Customs (12 May 2026): BCD 5 -> 10 %, AIDC 1 -> 5 %, from 13 May 2026.
+  - {date: 2026-05-13, rate: 15.0}
 
 # Wedding season months (approximate control, as in the paper).
 wedding_months: [11, 12, 1, 2]

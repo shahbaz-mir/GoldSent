@@ -31,7 +31,7 @@ goldsent fetch prices          # LBMA gold PM (Yahoo GC=F fallback), USD/INR, DX
 goldsent fetch mcx-download --start 2016-01-01   # daily MCX bhavcopies (see docs/data.md)
 goldsent fetch mcx             # builds the continuous GOLD series from those files
 goldsent fetch cot             # CFTC disaggregated COT, COMEX gold
-goldsent fetch trends          # Google Trends "gold price", India (optional)
+goldsent fetch trends          # stitches Google Trends CSVs from data/raw/trends/ (docs/data.md)
 
 goldsent fetch news            # GDELT, last ~3 months only; use import-text for history
 goldsent import-text news my_headlines.csv --text-col title --time-col published_at
@@ -51,6 +51,19 @@ overlapping 3- and 7-day labels are not counted as independent. `--repeats 3` re
 everything with three seeds and adds a run-to-run spread table (headline numbers always come
 from the first run, so no seed is picked after seeing results). Any source you skip is left out, and
 models that need it run without it. `goldsent models` lists every model and its inputs.
+
+### Testing new data honestly
+
+`docs/preregistration.md` fixes, before the run, which models are compared and how. Then:
+
+```bash
+goldsent evaluate --prereg --repeats 3   # with vs without the new demand and social data
+goldsent freeze                          # save the trained models for the forward test
+# ... months later, after fetching fresh data and `goldsent build`:
+goldsent forward runs/frozen-YYYYMMDD    # score the frozen models on the days after the freeze
+```
+
+The report then opens with **Pre-registered test: does the new data help?**
 
 ### Results website
 

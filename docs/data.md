@@ -7,8 +7,10 @@
 | 10-year real yield (DFII10) | `goldsent fetch prices` (FRED CSV) | no |
 | MCX gold futures | `goldsent fetch mcx-download` (or manual bhavcopy download), then `goldsent fetch mcx` | no |
 | CFTC COT | `goldsent fetch cot` (publicreporting.cftc.gov) | no |
-| Google Trends | `goldsent fetch trends` (pytrends, unofficial and rate-limited) | no |
-| WGC India demand | prepare a CSV by hand (see `goldsent/data/wgc.py`) | free WGC login |
+| Google Trends | download CSVs in the browser, then `goldsent fetch trends` (see below) | no |
+| WGC India demand | prepare a CSV by hand (see below) | free WGC login |
+| India gold imports, gold ETF flows | prepare a CSV by hand (see below) | no |
+| Import parity gap | computed from MCX, gold, USD/INR and the duty in `india_calendar.yaml` | no |
 | News headlines | GDELT (recent), NewsAPI (recent), or import a history file | NewsAPI: `NEWSAPI_KEY` |
 | Reddit posts | Arctic Shift archive (history), PRAW (recent) | PRAW: `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` |
 
@@ -103,6 +105,83 @@ goldsent evaluate
 
 Any other headline file can be added with `goldsent import-text news file.csv` (columns
 `timestamp, text`; timestamps without a timezone are read as UTC).
+
+## India demand and social data
+
+These feed the `demand` and `social` groups that the pre-registered test
+(`docs/preregistration.md`) is about. Start every series in 2014 if you can: the yearly-change
+features need 12 months of history before the first day used.
+
+### Google Trends (about 20 minutes)
+
+pytrends, the unofficial Python client, is no longer reliable, so download the files in a browser.
+
+1. Open https://trends.google.com/trends/explore, set the region to **India** and type the
+   search term **gold price**.
+2. Set the time range to **Custom time range**, for example 1 Jan 2014 to 31 Dec 2018. Keep each
+   window at **5 years or less**, otherwise Google gives monthly numbers and the file is refused.
+3. Click the download icon (arrow) on the *Interest over time* chart. Save the CSV into
+   `data/raw/trends/` (any name).
+4. Repeat for the windows 1 Jun 2018 to 31 May 2023 and 1 Dec 2022 to today. Each window must
+   overlap the previous one by at least 6 months: that overlap is how the files are put on one
+   scale.
+5. Optional: do the same for **gold rate** (same windows). Terms are averaged.
+6. Run `goldsent fetch trends`. It prints the weeks and terms it found.
+
+### Reddit (1–2 hours, unattended)
+
+```
+goldsent fetch social --method archive --start 2015-01-01
+goldsent score social
+```
+
+This reads r/Gold, r/IndiaInvestments, r/IndianStockMarket and others from the Arctic Shift
+archive (no key needed) and keeps posts that mention gold. Indian subreddits had few gold posts
+before about 2019, so the early years are thin. X/Twitter is not included: its API is paid.
+
+### WGC quarterly India demand (about 15 minutes)
+
+Sign in (free) at https://www.gold.org/goldhub, open *Data → Gold Demand Trends*, and download
+the full data file. From the India rows, copy jewellery and bar & coin demand in tonnes into
+`data/raw/wgc_india_demand.csv`:
+
+```
+quarter,release_date,jewellery_t,bar_coin_t
+2014Q1,2014-05-15,190.3,66.1
+```
+
+(The numbers in these examples only show the format.)
+
+`release_date` is when that quarter's *Gold Demand Trends* report came out (usually about a
+month after the quarter ends; the report pages on gold.org show the date). A row is only used
+from the day after it.
+
+### Monthly gold imports and gold ETF flows (optional, about 30 minutes)
+
+Make `data/raw/india_monthly.csv`:
+
+```
+month,release_date,gold_imports_usd_mn,etf_flow_inr_cr
+2014-01,,1100.0,-120.5
+```
+
+* `gold_imports_usd_mn`: India's gold imports that month, USD million. Source: the Ministry of
+  Commerce monthly trade press release, or https://tradestat.commerce.gov.in (HS code 7108).
+* `etf_flow_inr_cr`: net inflow into Indian gold ETFs that month, INR crore. Source: AMFI's
+  monthly data (amfiindia.com, *Gold ETF* row), or the World Gold Council ETF flow sheet.
+* `release_date` can be left blank: the row is then used from 45 days after the month ends,
+  which is later than both are normally published. Either data column can be blank too.
+
+These change slowly, so expect little from them at 1- to 7-day horizons. Skip them if time is short.
+
+### Import parity gap (nothing to download)
+
+`parity_gap` is the MCX price divided by the landed cost of imported gold (world price x USD/INR
+x (1 + import duty)), minus one. A positive gap means Indian buyers are paying above import
+parity; a negative one means dealers are offering discounts, a classic sign of weak local
+demand. It uses the duty dates in `goldsent/reference/india_calendar.yaml`, so keep that file
+current. MCX futures also carry a cost of carry, and the Investing.com series jumps on roll
+days, so read the level as approximate.
 
 ## When text counts for a trading day
 

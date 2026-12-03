@@ -75,9 +75,19 @@ def fetch_cot(cfg: dict) -> None:
 
 
 def fetch_trends(cfg: dict) -> None:
+    """Stitch the Trends CSVs saved in sources.trends.csv_dir; fall back to pytrends if there are none."""
+    t = cfg["sources"]["trends"]
+    csv_dir = Path(t.get("csv_dir", "data/raw/trends"))
+    files = sorted(csv_dir.glob("*.csv")) if csv_dir.is_dir() else []
+    if files:
+        from goldsent.data.trends import load_trends_csvs
+        log.info("Reading %d Google Trends file(s) from %s", len(files), csv_dir)
+        store.save(load_trends_csvs(files), "trends", cfg)
+        return
+    log.warning("No Trends CSVs in %s; trying pytrends, which Google often blocks. "
+                "See docs/data.md for the browser download.", csv_dir.resolve())
     from goldsent.data.trends import fetch_trends as ft
     start, end = _period(cfg)
-    t = cfg["sources"]["trends"]
     store.save(ft(t["keyword"], t["geo"], start, end), "trends", cfg)
 
 
@@ -165,7 +175,7 @@ def load_raw(cfg: dict) -> RawData:
         mcx=mcx[["close", "ret", "volume", "open_interest"]], xau=xau, usdinr=fx,
         macro_us=store.load("macro_us", cfg), macro_fred=store.load("macro_fred", cfg),
         cot=store.load("cot", cfg), trends=store.load("trends", cfg),
-        wgc=_load_wgc(cfg),
+        wgc=_load_wgc(cfg), india_monthly=_load_india_monthly(cfg),
         news_daily=store.load("news_daily", cfg, kind="interim"),
         social_daily=store.load("social_daily", cfg, kind="interim"),
         lags={"xau": xau_lag, "usdinr": fx_lag, "macro_us": L["yahoo_us"], "macro_fred": L["fred"]},
@@ -177,6 +187,14 @@ def _load_wgc(cfg: dict):
     if Path(p).exists():
         from goldsent.data.wgc import load_wgc_csv
         return load_wgc_csv(p)
+    return None
+
+
+def _load_india_monthly(cfg: dict):
+    p = cfg["sources"].get("india_monthly", {}).get("csv_path")
+    if p and Path(p).exists():
+        from goldsent.data.india_monthly import load_india_monthly_csv, monthly_features
+        return monthly_features(load_india_monthly_csv(p))
     return None
 
 

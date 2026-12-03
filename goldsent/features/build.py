@@ -16,7 +16,7 @@ import pandas as pd
 
 from goldsent.features import alignment as al
 from goldsent.features.calendar import india_features, load_india_calendar
-from goldsent.features.cross_market import implied_premium
+from goldsent.features.cross_market import implied_premium, import_parity_gap
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ class RawData:
     cot: pd.DataFrame | None = None         # open_interest, mm_long, mm_short (Tuesday dates)
     trends: pd.DataFrame | None = None      # value (week start dates)
     wgc: pd.DataFrame | None = None         # jewellery_t, bar_coin_t (release dates)
+    india_monthly: pd.DataFrame | None = None  # india_imports_yoy, india_etf_flow (release dates)
     news_daily: pd.DataFrame | None = None  # score, count on trading days (already cut at the MCX close)
     social_daily: pd.DataFrame | None = None
     lags: dict = field(default_factory=dict)  # xau, usdinr, macro_us, macro_fred (calendar days)
@@ -81,6 +82,7 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
     idx = pd.DatetimeIndex(mcx.index, name="date")
     vol_w = fcfg["vol_window"]
     blocks: dict[str, pd.DataFrame] = {}
+    prem = None
 
     # --- Price: MCX (same-contract returns, so rolls do not jump)
     ret = mcx["ret"]
@@ -136,8 +138,12 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
     blocks["policy"], blocks["seasonal"] = india_features(
         idx, cal, fcfg["festival_window"], fcfg["duty_change_window"])
 
-    # --- Demand: Google Trends (weekly) and WGC (quarterly)
+    # --- Demand: local premium over import parity (daily), Google Trends (weekly),
+    #     India imports and ETF flows (monthly) and WGC (quarterly)
     demand = []
+    if prem is not None:
+        gap = import_parity_gap(prem, blocks["policy"]["duty_rate"])
+        demand.append(pd.DataFrame({"parity_gap": gap, "parity_gap_chg5": gap.diff(5)}, index=idx))
     if raw.trends is not None:
         tr = raw.trends[["value"]].astype(float).copy()
         tr["trends_chg"] = tr["value"].diff() / 100.0
@@ -150,6 +156,8 @@ def build_features(raw: RawData, cfg: dict, calendar_path: str | None = None) ->
             "wgc_barcoin_yoy": _logdiff(w["bar_coin_t"], 4),
         })
         demand.append(al.asof_align(w, idx, al.WGC_RELEASE_LAG_DAYS))
+    if raw.india_monthly is not None and not raw.india_monthly.empty:
+        demand.append(al.asof_align(raw.india_monthly, idx, 0))
     if demand:
         blocks["demand"] = pd.concat(demand, axis=1)
 

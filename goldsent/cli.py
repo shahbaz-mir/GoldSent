@@ -54,6 +54,15 @@ def main(argv: list[str] | None = None) -> int:
                    help="One seed and no size search for neural models (about 6x faster, noisier)")
     e.add_argument("--repeats", type=int, default=1,
                    help="Rerun everything with this many different seeds to measure run-to-run noise")
+    e.add_argument("--prereg", action="store_true",
+                   help="Run exactly the pre-registered models of docs/preregistration.md")
+
+    fz = sub.add_parser("freeze", help="Train the pre-registered models on all data and save them for the forward test")
+    fz.add_argument("--out", help="Folder for the frozen models (default: runs/frozen-<date>)")
+
+    fw = sub.add_parser("forward", help="Score frozen models on the days after they were frozen")
+    fw.add_argument("frozen", help="Folder written by `goldsent freeze`")
+    fw.add_argument("--out", help="Output folder (default: <frozen>/forward-<today>)")
 
     d = sub.add_parser("demo", help="Run the whole pipeline on synthetic data (no downloads)")
     d.add_argument("--out", default="runs/demo")
@@ -120,9 +129,32 @@ def _run(args, cfg: dict) -> int:
         if args.fast:
             cfg["model"].update(n_seeds=1, search=[])
         out = args.out or Path(cfg["paths"]["runs"]) / pd.Timestamp.now().strftime("%Y%m%d-%H%M%S")
-        run_experiment(fs, get_specs(_parse_list(args.models), args.ablation), cfg,
+        names = _parse_list(args.models)
+        if args.prereg:
+            from goldsent.models.registry import NEW_GROUPS, PREREG_MODELS
+            names = PREREG_MODELS
+            if not any(g in fs.groups for g in NEW_GROUPS):
+                print("Error: none of the new data groups (demand, social) is in the feature table. "
+                      "Add the new data and run `goldsent build` first.", file=sys.stderr)
+                return 1
+        run_experiment(fs, get_specs(names, args.ablation), cfg,
                        _parse_list(args.targets), _parse_list(args.horizons, int), out, repeats=args.repeats)
         print(f"Report written to {Path(out) / 'report.md'}")
+    elif args.cmd == "freeze":
+        from goldsent.evaluation.forward import freeze
+        from goldsent.features.build import FeatureSet
+        from goldsent.models.registry import PREREG_MODELS, get_specs
+        fs = FeatureSet.load(cfg["paths"]["processed"])
+        out = args.out or Path(cfg["paths"]["runs"]) / f"frozen-{fs.X.index[-1]:%Y%m%d}"
+        meta = freeze(fs, get_specs(PREREG_MODELS), cfg, out)
+        print(f"Froze {len(meta['models'])} models with data up to {meta['cutoff']} in {out}")
+    elif args.cmd == "forward":
+        from goldsent.evaluation.forward import forward
+        from goldsent.features.build import FeatureSet
+        fs = FeatureSet.load(cfg["paths"]["processed"])
+        out = args.out or Path(args.frozen) / f"forward-{pd.Timestamp.now():%Y%m%d}"
+        forward(fs, args.frozen, out, cfg["evaluation"].get("significance", 0.05))
+        print(f"Forward report written to {Path(out) / 'forward_report.md'}")
     elif args.cmd == "demo":
         run_demo(cfg, args.out, args.quick)
     elif args.cmd == "serve":

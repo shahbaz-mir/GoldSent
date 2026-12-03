@@ -245,6 +245,34 @@ class NeuralModel(Model):
     def predict_proba(self, d: FoldData, rows: np.ndarray) -> np.ndarray:
         return self._forward(d, rows)[0]
 
+    # ---- freezing for the forward test
+    def __getstate__(self):
+        """Pickle the trained weights, not the network objects (their classes are defined inside an if)."""
+        state = self.__dict__.copy()
+        if "nets" in state:
+            state["nets"] = [{k: v.detach().cpu() for k, v in n.state_dict().items()} for n in self.nets]
+            state["_frozen"] = True
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+
+    def restore(self, d: FoldData) -> "NeuralModel":
+        """Rebuild the networks from pickled weights; ``d`` must have the training columns."""
+        if getattr(self, "_frozen", False):
+            _require_torch()
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+            nets = []
+            for sd in self.nets:
+                net = self._build(d, self.chosen)
+                net.load_state_dict(sd)
+                net.to(self.device).eval()
+                if isinstance(net, GoldSentNet):
+                    net.slices = [s.to(self.device) for s in net.slices]
+                nets.append(net)
+            self.nets, self._frozen = nets, False
+        return self
+
     def explain(self, d: FoldData, rows: np.ndarray) -> pd.DataFrame | None:
         """Per-day attention weight given to each feature group (GoldSent only), averaged over seeds."""
         _, alpha = self._forward(d, rows)
