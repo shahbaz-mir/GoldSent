@@ -96,78 +96,127 @@ def _matches(text: str, keywords: list[str]) -> bool:
 
 def fetch_reddit_archive(subreddits: list[str], start: str, end: str, keywords: list[str],
                          gold_subreddits: tuple[str, ...] = ("Gold", "Silverbugs"),
-                         sleep: float = 0.5) -> pd.DataFrame:
+                         sleep: float = 1.5, cache_dir: str | Path | None = None) -> pd.DataFrame:
     """Historical Reddit posts from the Arctic Shift archive.
 
     Every post from a gold-focused subreddit is kept. In general subreddits the
     archive's own keyword search (``query``, title and body) fetches only posts
-    that mention a keyword, one keyword at a time; the archive does not offer
-    that search for its very largest subreddits, which are then skipped with a
-    warning. Dates are sent as epoch seconds, one of the archive's documented
-    formats.
+    that mention a keyword, one keyword at a time. Dates are sent as epoch seconds.
+
+    The archive times out (HTTP 422) on long date ranges, so each subreddit and
+    keyword is fetched one calendar month at a time, slowly, with retries. With
+    ``cache_dir`` every finished month is saved there, so an interrupted or partly
+    failed run continues where it stopped when run again.
     """
-    rows = []
+    cache = _ArchiveCache(cache_dir) if cache_dir else None
+    rows = list(cache.rows) if cache else []
+    months = pd.period_range(pd.Timestamp(start), pd.Timestamp(end), freq="M")
+    end_ts = pd.Timestamp(end, tz="UTC")
+    complete_before = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=2)
+    failed = 0
     for sub in subreddits:
         queries = [None] if sub in gold_subreddits else list(keywords)
-        n_before = len(rows)
+        n_sub = 0
         for q in queries:
-            rows += _arctic_shift_posts(sub, q, start, end, sleep)
-        log.info("Arctic Shift r/%s: %d posts", sub, len(rows) - n_before)
+            for m in months:
+                key = f"{sub}|{q or ''}|{m}"
+                if cache and key in cache.done:
+                    continue
+                lo = max(m.start_time.tz_localize("UTC"), pd.Timestamp(start, tz="UTC"))
+                hi = min((m + 1).start_time.tz_localize("UTC"), end_ts)
+                if lo >= hi:
+                    continue
+                got, ok = _arctic_shift_posts(sub, q, lo, hi, sleep)
+                rows += got
+                n_sub += len(got)
+                if not ok:
+                    failed += 1
+                elif cache and hi <= complete_before:
+                    cache.mark(key, got)
+        log.info("Arctic Shift r/%s: %d new posts", sub, n_sub)
+    if failed:
+        log.warning("%d subreddit-months could not be fetched. Run the same command again later to "
+                    "fill them in%s.", failed, "" if cache else " (no cache directory, so everything is refetched)")
     df = _frame(rows)
     return df.drop_duplicates("id") if len(df) else df
 
 
-def _arctic_shift_posts(sub: str, query: str | None, start: str, end: str, sleep: float,
-                        max_retries: int = 5) -> list[dict]:
+class _ArchiveCache:
+    """Finished subreddit-months and their posts, so reruns only fetch what is missing."""
+
+    def __init__(self, directory):
+        self.dir = Path(directory)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.done_path, self.rows_path = self.dir / "done.txt", self.dir / "posts.parquet"
+        self.done = set(self.done_path.read_text().split("\n")) - {""} if self.done_path.exists() else set()
+        self.rows = (pd.read_parquet(self.rows_path).to_dict("records") if self.rows_path.exists() else [])
+
+    def mark(self, key: str, rows: list[dict]) -> None:
+        if rows:
+            self.rows += rows
+            pd.DataFrame(self.rows, columns=COLUMNS).to_parquet(self.rows_path)
+        self.done.add(key)
+        with open(self.done_path, "a") as f:
+            f.write(key + "\n")
+
+
+def _arctic_shift_posts(sub: str, query: str | None, lo: pd.Timestamp, hi: pd.Timestamp, sleep: float,
+                        max_retries: int = 6) -> tuple[list[dict], bool]:
+    """Posts in [lo, hi). Returns (posts, finished); finished is False if the archive kept failing."""
     rows = []
-    after = int(pd.Timestamp(start, tz="UTC").timestamp())
-    end_s = int(pd.Timestamp(end, tz="UTC").timestamp())
-    retries = 0
+    after, end_s = int(lo.timestamp()), int(hi.timestamp())
+    label = f"r/{sub}" + (f" '{query}'" if query else "") + f" {lo:%Y-%m}"
+    retries, limit = 0, 100
     while after < end_s:
-        params = {"subreddit": sub, "after": after, "before": end_s, "limit": 100, "sort": "asc",
+        params = {"subreddit": sub, "after": after, "before": end_s, "limit": limit, "sort": "asc",
                   "fields": "id,created_utc,title,selftext,subreddit"}
         if query:
             params["query"] = query
         try:
             resp = requests.get(ARCTIC_SHIFT_URL, params=params, timeout=90, headers=UA)
-            if resp.status_code == 429 and retries < max_retries:
-                wait = float(resp.headers.get("X-RateLimit-Reset", 30))
-                log.info("Arctic Shift rate limit; waiting %.0f s", wait)
-                time.sleep(min(max(wait, 1.0), 300.0))
-                retries += 1
+            status = resp.status_code
+        except requests.RequestException as e:
+            status, resp = None, e
+        if status == 200:
+            try:
+                body = resp.json()
+            except ValueError:
+                body = {"error": "invalid JSON"}
+            if not body.get("error"):
+                retries = 0
+                posts = body.get("data") or []
+                for p in posts:
+                    text = " ".join(x for x in [p.get("title"), p.get("selftext")]
+                                    if x and x not in ("[removed]", "[deleted]"))
+                    if text:
+                        rows.append({"id": p["id"], "timestamp": pd.to_datetime(int(p["created_utc"]), unit="s", utc=True),
+                                     "text": text[:2000], "source": f"reddit:{sub}"})
+                if len(posts) < limit:
+                    return rows, True
+                last = int(posts[-1]["created_utc"])
+                after = last if last > after else after + 1   # many posts in one second: step past it
+                time.sleep(sleep)
                 continue
-            if resp.status_code >= 500 and retries < max_retries:
-                time.sleep(5 * (retries + 1))
-                retries += 1
-                continue
-            if resp.status_code >= 400:
-                detail = resp.text[:200].replace("\n", " ")
-                log.warning("Arctic Shift r/%s%s stopped at %s: HTTP %d %s", sub,
-                            f" '{query}'" if query else "", pd.Timestamp(after, unit="s").date(),
-                            resp.status_code, detail)
-                break
-            body = resp.json()
-            if body.get("error"):
-                log.warning("Arctic Shift r/%s%s: %s", sub, f" '{query}'" if query else "", body["error"])
-                break
-            posts = body.get("data") or []
-        except (requests.RequestException, ValueError) as e:
-            log.warning("Arctic Shift r/%s after %s failed: %s", sub, pd.Timestamp(after, unit="s").date(), e)
-            break
-        retries = 0
-        if not posts:
-            break
-        for p in posts:
-            text = " ".join(x for x in [p.get("title"), p.get("selftext")] if x and x not in ("[removed]", "[deleted]"))
-            if text:
-                rows.append({"id": p["id"], "timestamp": pd.to_datetime(int(p["created_utc"]), unit="s", utc=True),
-                             "text": text[:2000], "source": f"reddit:{sub}"})
-        last = int(posts[-1]["created_utc"])
-        if last <= after:
-            last = after + 1     # many posts in the same second: step past it rather than loop
-        after = last
-        time.sleep(sleep)
-    return rows
+            status = 422  # an error inside a 200 reply: treat like a timeout
+        # Timeouts (422), rate limits (429) and server errors: wait longer each time, then try again.
+        if status in (422, 429) or status is None or status >= 500:
+            if retries >= max_retries:
+                log.warning("Arctic Shift %s: still failing after %d tries, skipped for now", label, retries)
+                return rows, False
+            wait = 10 * 2 ** retries
+            if status == 429:
+                wait = max(wait, float(resp.headers.get("X-RateLimit-Reset", 0) or 0))
+            if status == 422 and limit > 25:
+                limit //= 2          # smaller pages are cheaper for the archive
+            retries += 1
+            log.info("Arctic Shift %s: %s, waiting %.0f s (try %d of %d)", label,
+                     f"HTTP {status}" if status else "connection error", min(wait, 600), retries, max_retries)
+            time.sleep(min(wait, 600))
+            continue
+        detail = resp.text[:200].replace("\n", " ")
+        log.warning("Arctic Shift %s: HTTP %s %s; skipped", label, status, detail)
+        return rows, status == 400 and bool(query)   # keyword search refused for this subreddit: nothing to retry
+    return rows, True
 
 
 def fetch_reddit_recent(subreddits: list[str], keywords: list[str], limit: int = 1000,

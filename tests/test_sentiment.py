@@ -100,37 +100,61 @@ def test_interrupted_scoring_resumes(tmp_path):
     assert cache.exists() and not (tmp_path / "news_score_cache_parts").exists()
 
 
-def test_arctic_shift_uses_epoch_dates_keyword_search_and_paginates(monkeypatch):
+def _fake_archive(monkeypatch, fail_first=0, refuse=("wallstreetbets",)):
+    """Archive with one post per subreddit on the 10th of each month; the first calls can time out."""
     from goldsent.sentiment import sources
-
-    calls = []
+    state = {"calls": [], "fails": fail_first}
 
     class Resp:
-        def __init__(self, data, status=200):
-            self._data, self.status_code, self.headers, self.text = data, status, {}, ""
+        def __init__(self, body, status=200):
+            self.body, self.status_code, self.headers, self.text = body, status, {}, str(body)
 
         def json(self):
-            return {"data": self._data}
+            return self.body
 
     def fake_get(url, params, timeout, headers):
-        calls.append(dict(params))
-        if params["subreddit"] == "wallstreetbets":
-            return Resp([], status=400)          # archive refuses keyword search on huge subreddits
-        after = params["after"]
-        assert isinstance(after, int) and isinstance(params["before"], int)
-        if after < 1420070400 + 200:              # two pages, then empty
-            t = after + 100
-            return Resp([{"id": f"{params['subreddit']}{t}", "created_utc": t, "title": "Gold up", "selftext": ""}])
-        return Resp([])
+        state["calls"].append(dict(params))
+        if state["fails"] > 0:
+            state["fails"] -= 1
+            return Resp({"data": None, "error": "Timeout. Maybe slow down a bit"}, 422)
+        if params["subreddit"] in refuse:
+            return Resp({"error": "not supported"}, 400)
+        lo, hi = params["after"], params["before"]
+        assert isinstance(lo, int) and isinstance(hi, int) and hi - lo <= 31 * 86400   # month windows
+        t = int((pd.Timestamp(lo, unit="s") + pd.Timedelta(days=9)).timestamp())
+        posts = [{"id": f"{params['subreddit']}{params.get('query')}{t}", "created_utc": t,
+                  "title": "Gold up", "selftext": ""}] if lo <= t < hi else []
+        return Resp({"data": posts})
 
     monkeypatch.setattr(sources.requests, "get", fake_get)
     monkeypatch.setattr(sources.time, "sleep", lambda s: None)
-    df = sources.fetch_reddit_archive(["Gold", "IndiaInvestments", "wallstreetbets"], "2015-01-01", "2015-02-01",
+    return sources, state
+
+
+def test_arctic_shift_month_windows_keyword_search_and_epoch_dates(monkeypatch):
+    sources, state = _fake_archive(monkeypatch)
+    df = sources.fetch_reddit_archive(["Gold", "IndiaInvestments", "wallstreetbets"], "2015-01-01", "2015-03-01",
                                       ["gold", "mcx"])
-    gold_calls = [c for c in calls if c["subreddit"] == "Gold"]
-    assert all("query" not in c for c in gold_calls)
-    india = [c for c in calls if c["subreddit"] == "IndiaInvestments"]
-    assert {c["query"] for c in india} == {"gold", "mcx"}
-    assert gold_calls[0]["after"] == 1420070400   # 2015-01-01 as epoch seconds
-    # Gold: 2 posts; IndiaInvestments: same ids from both keyword searches are de-duplicated
-    assert df["source"].value_counts().to_dict() == {"reddit:Gold": 2, "reddit:IndiaInvestments": 2}
+    calls = state["calls"]
+    assert all("query" not in c for c in calls if c["subreddit"] == "Gold")
+    assert {c["query"] for c in calls if c["subreddit"] == "IndiaInvestments"} == {"gold", "mcx"}
+    assert calls[0]["after"] == 1420070400   # 2015-01-01 as epoch seconds
+    # 2 months: Gold 2 posts, IndiaInvestments 2 keywords x 2 months, wallstreetbets refused
+    assert df["source"].value_counts().to_dict() == {"reddit:IndiaInvestments": 4, "reddit:Gold": 2}
+
+
+def test_arctic_shift_retries_timeouts_and_resumes_from_cache(monkeypatch, tmp_path):
+    sources, state = _fake_archive(monkeypatch, fail_first=3)
+    df = sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-04-01", ["gold"], cache_dir=tmp_path)
+    assert len(df) == 3                                  # the 422s were retried, not skipped
+    assert any(c["limit"] < 100 for c in state["calls"])  # smaller pages after a timeout
+    n = len(state["calls"])
+    again = sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-04-01", ["gold"], cache_dir=tmp_path)
+    assert len(state["calls"]) == n and len(again) == 3  # everything came from the cache
+
+
+def test_arctic_shift_gives_up_on_a_month_after_retries(monkeypatch, tmp_path):
+    sources, state = _fake_archive(monkeypatch, fail_first=7)
+    df = sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-03-01", ["gold"], cache_dir=tmp_path)
+    assert len(df) == 1                                  # January given up, February fetched
+    assert (tmp_path / "done.txt").read_text().split() == ["Gold||2015-02"]
