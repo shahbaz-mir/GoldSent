@@ -98,3 +98,39 @@ def test_interrupted_scoring_resumes(tmp_path):
     score_texts(df, lambda t: seen.append(len(t)) or np.ones(len(t)), cache, chunk_size=3)
     assert sum(seen) == 4                                    # only the 4 unscored texts
     assert cache.exists() and not (tmp_path / "news_score_cache_parts").exists()
+
+
+def test_arctic_shift_uses_epoch_dates_keyword_search_and_paginates(monkeypatch):
+    from goldsent.sentiment import sources
+
+    calls = []
+
+    class Resp:
+        def __init__(self, data, status=200):
+            self._data, self.status_code, self.headers, self.text = data, status, {}, ""
+
+        def json(self):
+            return {"data": self._data}
+
+    def fake_get(url, params, timeout, headers):
+        calls.append(dict(params))
+        if params["subreddit"] == "wallstreetbets":
+            return Resp([], status=400)          # archive refuses keyword search on huge subreddits
+        after = params["after"]
+        assert isinstance(after, int) and isinstance(params["before"], int)
+        if after < 1420070400 + 200:              # two pages, then empty
+            t = after + 100
+            return Resp([{"id": f"{params['subreddit']}{t}", "created_utc": t, "title": "Gold up", "selftext": ""}])
+        return Resp([])
+
+    monkeypatch.setattr(sources.requests, "get", fake_get)
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    df = sources.fetch_reddit_archive(["Gold", "IndiaInvestments", "wallstreetbets"], "2015-01-01", "2015-02-01",
+                                      ["gold", "mcx"])
+    gold_calls = [c for c in calls if c["subreddit"] == "Gold"]
+    assert all("query" not in c for c in gold_calls)
+    india = [c for c in calls if c["subreddit"] == "IndiaInvestments"]
+    assert {c["query"] for c in india} == {"gold", "mcx"}
+    assert gold_calls[0]["after"] == 1420070400   # 2015-01-01 as epoch seconds
+    # Gold: 2 posts; IndiaInvestments: same ids from both keyword searches are de-duplicated
+    assert df["source"].value_counts().to_dict() == {"reddit:Gold": 2, "reddit:IndiaInvestments": 2}

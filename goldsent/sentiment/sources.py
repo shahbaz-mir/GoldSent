@@ -99,36 +99,75 @@ def fetch_reddit_archive(subreddits: list[str], start: str, end: str, keywords: 
                          sleep: float = 0.5) -> pd.DataFrame:
     """Historical Reddit posts from the Arctic Shift archive.
 
-    Posts from general subreddits are kept only if they mention a keyword;
-    posts from gold-focused subreddits are all kept.
+    Every post from a gold-focused subreddit is kept. In general subreddits the
+    archive's own keyword search (``query``, title and body) fetches only posts
+    that mention a keyword, one keyword at a time; the archive does not offer
+    that search for its very largest subreddits, which are then skipped with a
+    warning. Dates are sent as epoch seconds, one of the archive's documented
+    formats.
     """
     rows = []
     for sub in subreddits:
-        after = pd.Timestamp(start, tz="UTC")
-        end_ts = pd.Timestamp(end, tz="UTC")
-        while after < end_ts:
-            params = {"subreddit": sub, "after": after.isoformat(), "before": end_ts.isoformat(),
-                      "limit": 100, "sort": "asc", "fields": "id,created_utc,title,selftext,subreddit"}
-            try:
-                resp = requests.get(ARCTIC_SHIFT_URL, params=params, timeout=60, headers=UA)
-                resp.raise_for_status()
-                posts = resp.json().get("data", [])
-            except (requests.RequestException, ValueError) as e:
-                log.warning("Arctic Shift r/%s after %s failed: %s", sub, after, e)
+        queries = [None] if sub in gold_subreddits else list(keywords)
+        n_before = len(rows)
+        for q in queries:
+            rows += _arctic_shift_posts(sub, q, start, end, sleep)
+        log.info("Arctic Shift r/%s: %d posts", sub, len(rows) - n_before)
+    df = _frame(rows)
+    return df.drop_duplicates("id") if len(df) else df
+
+
+def _arctic_shift_posts(sub: str, query: str | None, start: str, end: str, sleep: float,
+                        max_retries: int = 5) -> list[dict]:
+    rows = []
+    after = int(pd.Timestamp(start, tz="UTC").timestamp())
+    end_s = int(pd.Timestamp(end, tz="UTC").timestamp())
+    retries = 0
+    while after < end_s:
+        params = {"subreddit": sub, "after": after, "before": end_s, "limit": 100, "sort": "asc",
+                  "fields": "id,created_utc,title,selftext,subreddit"}
+        if query:
+            params["query"] = query
+        try:
+            resp = requests.get(ARCTIC_SHIFT_URL, params=params, timeout=90, headers=UA)
+            if resp.status_code == 429 and retries < max_retries:
+                wait = float(resp.headers.get("X-RateLimit-Reset", 30))
+                log.info("Arctic Shift rate limit; waiting %.0f s", wait)
+                time.sleep(min(max(wait, 1.0), 300.0))
+                retries += 1
+                continue
+            if resp.status_code >= 500 and retries < max_retries:
+                time.sleep(5 * (retries + 1))
+                retries += 1
+                continue
+            if resp.status_code >= 400:
+                detail = resp.text[:200].replace("\n", " ")
+                log.warning("Arctic Shift r/%s%s stopped at %s: HTTP %d %s", sub,
+                            f" '{query}'" if query else "", pd.Timestamp(after, unit="s").date(),
+                            resp.status_code, detail)
                 break
-            if not posts:
+            body = resp.json()
+            if body.get("error"):
+                log.warning("Arctic Shift r/%s%s: %s", sub, f" '{query}'" if query else "", body["error"])
                 break
-            for p in posts:
-                text = " ".join(x for x in [p.get("title"), p.get("selftext")] if x and x not in ("[removed]", "[deleted]"))
-                if sub in gold_subreddits or _matches(text, keywords):
-                    rows.append({"id": p["id"], "timestamp": pd.to_datetime(p["created_utc"], unit="s", utc=True),
-                                 "text": text[:2000], "source": f"reddit:{sub}"})
-            last = pd.to_datetime(posts[-1]["created_utc"], unit="s", utc=True)
-            if last <= after:
-                break
-            after = last
-            time.sleep(sleep)
-    return _frame(rows)
+            posts = body.get("data") or []
+        except (requests.RequestException, ValueError) as e:
+            log.warning("Arctic Shift r/%s after %s failed: %s", sub, pd.Timestamp(after, unit="s").date(), e)
+            break
+        retries = 0
+        if not posts:
+            break
+        for p in posts:
+            text = " ".join(x for x in [p.get("title"), p.get("selftext")] if x and x not in ("[removed]", "[deleted]"))
+            if text:
+                rows.append({"id": p["id"], "timestamp": pd.to_datetime(int(p["created_utc"]), unit="s", utc=True),
+                             "text": text[:2000], "source": f"reddit:{sub}"})
+        last = int(posts[-1]["created_utc"])
+        if last <= after:
+            last = after + 1     # many posts in the same second: step past it rather than loop
+        after = last
+        time.sleep(sleep)
+    return rows
 
 
 def fetch_reddit_recent(subreddits: list[str], keywords: list[str], limit: int = 1000,
