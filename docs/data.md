@@ -121,7 +121,8 @@ pytrends, the unofficial Python client, is no longer reliable, so download the f
 2. Set the time range to **Custom time range**, for example 1 Jan 2014 to 31 Dec 2018. For windows
    this long the current Trends site gives **monthly** numbers. That is fine: each month is
    stamped at its last day and used only from a week after it ends. All files must have the same
-   frequency, so download every window with the same length.
+   frequency, so download every window with the same length. Because the numbers are monthly
+   anyway, a **single file from 1 Jan 2014 to today** also works.
 3. Click the download icon (arrow) on the *Interest over time* chart. Save the CSV into
    `data/raw/trends/` (any name).
 4. Repeat for the windows 1 Jun 2018 to 31 May 2023 and 1 Dec 2022 to today. Each window must
@@ -138,7 +139,10 @@ goldsent score social
 ```
 
 This reads r/Gold, r/IndiaInvestments, r/IndianStockMarket and others from the Arctic Shift
-archive (no key needed) and keeps posts that mention gold. Indian subreddits had few gold posts
+archive (no key needed). Gold subreddits are read in full; in the others the archive's keyword
+search fetches only posts that mention gold, XAU, bullion or MCX. The archive does not allow
+keyword search in its very largest subreddits (possibly r/wallstreetbets); those are skipped
+with a warning and the rest carry on. Indian subreddits had few gold posts
 before about 2019, so the early years are thin. X/Twitter is not included: its API is paid.
 
 ### WGC quarterly India demand (about 15 minutes)
