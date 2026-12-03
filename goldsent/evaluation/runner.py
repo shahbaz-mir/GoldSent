@@ -16,7 +16,7 @@ from goldsent.evaluation.walk_forward import walk_forward_splits
 from goldsent.features.build import FeatureSet
 from goldsent.models.base import Model, prepare_fold
 from goldsent.models.baselines import NaiveMajority, NaivePrevious, TreeModel
-from goldsent.models.registry import ModelSpec
+from goldsent.models.registry import PREREG_PAIRS, ModelSpec
 
 log = logging.getLogger(__name__)
 
@@ -108,7 +108,9 @@ def run_experiment(fs: FeatureSet, specs: list[ModelSpec], cfg: dict,
     if imp_rows:
         results["importance_daily"] = pd.concat(imp_rows, ignore_index=True)
         results["importance"] = summarise_importance(results["importance_daily"])
-    results["verdict"] = verdict(results, cfg["evaluation"].get("significance", 0.05))
+    alpha = cfg["evaluation"].get("significance", 0.05)
+    results["verdict"] = verdict(results, alpha)
+    results["prereg"] = prereg_tests(preds, alpha, pd.concat(all_preds, ignore_index=True) if repeats > 1 else None)
     results["skipped"] = skipped
     if out_dir:
         write_outputs(results, Path(out_dir), cfg, specs)
@@ -164,6 +166,39 @@ def _run_once(fs: FeatureSet, specs: list[ModelSpec], cfg: dict, targets: list[s
                     log.debug("%s fold %d %s: %.1fs", market, fold.k, spec.name, time.time() - t0)
                 log.info("%s h=%d fold %d/%d done", market, h, fold.k + 1, len(folds))
     return pd.concat(pred_rows, ignore_index=True), attn_rows, imp_rows
+
+
+def prereg_tests(preds: pd.DataFrame, alpha: float = 0.05,
+                 all_runs: pd.DataFrame | None = None) -> pd.DataFrame:
+    """The pre-registered family: each model with the new data vs the same model without it.
+
+    One-sided Diebold-Mariano on daily Brier loss (HAC, h-1 lags), Holm across every
+    pair and horizon. ``all_runs`` (predictions with a ``repeat`` column) adds how many
+    seeds gave the model with new data the lower Brier score.
+    """
+    rows = []
+    for (market, h), g in preds.groupby(["target", "horizon"]):
+        wide = g.assign(loss=(g["prob"] - g["y"]) ** 2).pivot_table(index="date", columns="model", values="loss")
+        for model, base in PREREG_PAIRS:
+            if model not in wide or base not in wide:
+                continue
+            both = wide[[model, base]].dropna().sort_index()
+            stat, p2 = diebold_mariano(both[model].to_numpy(), both[base].to_numpy(), int(h))
+            p1 = float("nan") if np.isnan(p2) else (p2 / 2 if stat < 0 else 1 - p2 / 2)
+            row = {"target": market, "horizon": h, "model": model, "baseline": base, "n": len(both),
+                   "brier_model": both[model].mean(), "brier_baseline": both[base].mean(),
+                   "brier_diff": both[model].mean() - both[base].mean(), "dm_stat": stat, "p_raw": p1}
+            if all_runs is not None:
+                a = all_runs[(all_runs["target"] == market) & (all_runs["horizon"] == h)
+                             & all_runs["model"].isin([model, base])]
+                b = a.assign(loss=(a["prob"] - a["y"]) ** 2).groupby(["repeat", "model"])["loss"].mean().unstack()
+                row["seeds_better"] = f"{int((b[model] < b[base]).sum())}/{len(b)}"
+            rows.append(row)
+    out = pd.DataFrame(rows)
+    if not out.empty:
+        out["p_holm"] = holm(out["p_raw"])
+        out["holds"] = out["p_holm"] < alpha
+    return out
 
 
 def summarise_importance(daily: pd.DataFrame) -> pd.DataFrame:
@@ -292,6 +327,21 @@ def write_outputs(results: dict, out: Path, cfg: dict, specs: list[ModelSpec]) -
              "validation block of each fold only.", ""]
     if results.get("skipped"):
         parts += [f"Skipped because their data is missing: {', '.join(results['skipped'])}.", ""]
+
+    pre = results.get("prereg")
+    if pre is not None and not pre.empty:
+        pre.to_csv(out / "prereg_tests.csv", index=False)
+        held = pre[pre["holds"]]
+        parts += ["## Pre-registered test: does the new data help?", "",
+                  "Fixed in docs/preregistration.md before this run: each model trained with the new "
+                  "data groups (demand, social) against the same model without them. One-sided "
+                  f"Diebold-Mariano on Brier loss, Holm-corrected across the rows below at {alpha:.0%}. "
+                  "Negative `brier_diff` = the new data lowered the loss.", "",
+                  ("**Yes, at least one comparison holds:** " + ", ".join(
+                      f"{r.model} at {r.horizon} day(s)" for r in held.itertuples()) + ".")
+                  if not held.empty else "**No.** The new data did not lower the Brier loss in any "
+                  "pre-registered comparison once the number of tests is taken into account.", "",
+                  _md_table(pre.drop(columns=["target"]), floatfmt="{:.4f}"), ""]
 
     v = results["verdict"]
     parts += ["## Verdict", "",

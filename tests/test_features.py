@@ -90,4 +90,6 @@ def test_build_without_optional_sources():
     raw = make_synthetic_raw("2018-01-01", "2020-12-31")
     raw.cot = raw.trends = raw.news_daily = raw.social_daily = raw.macro_us = raw.macro_fred = None
     fs = build_features(raw, cfg)
-    assert set(fs.groups) == {"price_mcx", "price_xau", "cross_market", "policy", "seasonal"}
+    # demand stays: the import-parity gap only needs MCX, gold and USD/INR
+    assert set(fs.groups) == {"price_mcx", "price_xau", "cross_market", "policy", "seasonal", "demand"}
+    assert fs.groups["demand"] == ["parity_gap", "parity_gap_chg5"]

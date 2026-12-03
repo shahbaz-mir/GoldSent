@@ -44,6 +44,17 @@ BENCHMARKS: list[ModelSpec] = [
     ModelSpec("goldsent", "goldsent", ALL, "All"),
 ]
 
+# Pre-registered test (docs/preregistration.md): does the newly added data lower the
+# Brier loss of the same model trained without it? Each pair is (with new data, without).
+NEW_GROUPS = ("demand", "social")
+_BASE = tuple(g for g in ALL if g not in NEW_GROUPS)
+PREREG_SPECS: list[ModelSpec] = [
+    ModelSpec("goldsent_base", "goldsent", _BASE, "Pre-registered: without new data"),
+    ModelSpec("full_tree_base", "tree", _BASE, "Pre-registered: without new data"),
+]
+PREREG_PAIRS = [("goldsent", "goldsent_base"), ("full_tree", "full_tree_base")]
+PREREG_MODELS = ["naive_majority", "price_only", "goldsent", "goldsent_base", "full_tree", "full_tree_base"]
+
 ABLATION_REMOVALS = {
     "cross_market": ["price_xau", "cross_market"] ,
     "news": ["news"],
@@ -65,7 +76,7 @@ def ablation_specs() -> list[ModelSpec]:
 def get_specs(names: list[str] | None = None, ablation: bool = False) -> list[ModelSpec]:
     specs = list(BENCHMARKS) + (ablation_specs() if ablation else [])
     if names:
-        by_name = {s.name: s for s in BENCHMARKS + ablation_specs()}
+        by_name = {s.name: s for s in BENCHMARKS + PREREG_SPECS + ablation_specs()}
         unknown = set(names) - set(by_name)
         if unknown:
             raise KeyError(f"Unknown models: {sorted(unknown)}. Known: {sorted(by_name)}")

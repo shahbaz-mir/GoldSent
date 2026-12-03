@@ -59,8 +59,14 @@ sources:
     # CFTC disaggregated futures-only, COMEX gold
     market_code: "088691"
   trends:
+    # Put CSVs downloaded from trends.google.com here (weekly, windows of 5 years or less that
+    # overlap by at least 6 months); `goldsent fetch trends` stitches them. pytrends is only a fallback.
+    csv_dir: data/raw/trends
     keyword: "gold price"
     geo: IN
+  india_monthly:
+    # Optional: monthly India gold imports and gold ETF flows (see goldsent/data/india_monthly.py).
+    csv_path: data/raw/india_monthly.csv
   wgc:
     # Optional: quarterly World Gold Council India demand, with release dates.
     csv_path: data/raw/wgc_india_demand.csv
