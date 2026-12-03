@@ -6,132 +6,218 @@
 <title>GoldSent Results</title>
 <style>
 :root{
-  --bg:#fbfbfa; --surface:#ffffff; --ink:#1b1a17; --ink-2:#605c54; --ink-3:#8b867c;
-  --rule:#e8e5df; --axis:#c4bfb5; --wash:#f3f1ec;
-  --accent:#9a6a0c; --accent-wash:#f6ecd6; --good-wash:#e3f1ea; --good:#1f7a4d;
-  --chance:#efe9dd; --pos:#257de0; --base:#a39e94;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#8e5cd9;
+  --bg:#f7f5f0; --surface:#ffffff; --ink:#1d1b16; --ink-2:#5c574d; --ink-3:#8a8478;
+  --rule:#e6e1d6; --wash:#f1ede4; --track:#ece7dc;
+  --gold:#a8740a; --gold-2:#d9a521; --gold-wash:#fbf1d9;
+  --chance:#e9e3d5; --mid:#8a8478;
+  --pass:#1f7a4d; --pass-wash:#e1f2e8;
+  --near:#b4610f; --near-wash:#fdebd7;
+  --flat:#9b958a; --flat-wash:#efece5;
+  --bad:#b3261e; --bad-wash:#fbe4e1;
+  --shadow:0 1px 2px rgba(40,30,10,.05),0 6px 22px rgba(40,30,10,.06);
   --f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
   --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121210; --surface:#1a1a17; --ink:#efece6; --ink-2:#a8a398; --ink-3:#7c776d;
-  --rule:#2d2b27; --axis:#4a4740; --wash:#22211d;
-  --accent:#e3b341; --accent-wash:#2e2716; --good-wash:#16291f; --good:#4cc38a;
-  --chance:#26231c; --pos:#338ced; --base:#6f6a61;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#a07ae6; color-scheme:dark}}
+  --bg:#12110e; --surface:#1b1a16; --ink:#f0ece3; --ink-2:#b0a99b; --ink-3:#7f796d;
+  --rule:#2e2b25; --wash:#23211c; --track:#2a2822;
+  --gold:#e8b84a; --gold-2:#f0c85e; --gold-wash:#2f2714;
+  --chance:#2e2b23; --mid:#8a8478;
+  --pass:#4cc38a; --pass-wash:#15291e;
+  --near:#f0a050; --near-wash:#33230f;
+  --flat:#8c8679; --flat-wash:#26241f;
+  --bad:#f08178; --bad-wash:#351815;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121210; --surface:#1a1a17; --ink:#efece6; --ink-2:#a8a398; --ink-3:#7c776d;
-  --rule:#2d2b27; --axis:#4a4740; --wash:#22211d;
-  --accent:#e3b341; --accent-wash:#2e2716; --good-wash:#16291f; --good:#4cc38a;
-  --chance:#26231c; --pos:#338ced; --base:#6f6a61;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#a07ae6; color-scheme:dark}
+  --bg:#12110e; --surface:#1b1a16; --ink:#f0ece3; --ink-2:#b0a99b; --ink-3:#7f796d;
+  --rule:#2e2b25; --wash:#23211c; --track:#2a2822;
+  --gold:#e8b84a; --gold-2:#f0c85e; --gold-wash:#2f2714;
+  --chance:#2e2b23; --mid:#8a8478;
+  --pass:#4cc38a; --pass-wash:#15291e;
+  --near:#f0a050; --near-wash:#33230f;
+  --flat:#8c8679; --flat-wash:#26241f;
+  --bad:#f08178; --bad-wash:#351815;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}
 *{box-sizing:border-box}
-html{scroll-padding-top:70px}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body);padding:0 16px 64px}
-.wrap{max-width:1080px;margin:0 auto}
-.prose{max-width:70ch}
-h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
-h1{font-size:clamp(28px,4.6vw,42px);font-weight:700;letter-spacing:-.01em}
-h2{font-size:23px;font-weight:650}
-h3{font-size:16px;font-weight:600}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);padding:0 16px 72px}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px);font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:650}
 p{margin:0}
-a{color:var(--accent)}
-.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
-.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);
+a{color:var(--gold)}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--wash);padding:1px 5px;border-radius:5px}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--rule);margin:0 -16px;padding:10px 16px}
-.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.brand{font-weight:700;letter-spacing:.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
-.brand i{width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#e9c46a,#9a6a0c);display:inline-block}
-.ctl-label{font-size:12px;color:var(--ink-2);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.06em}
-select,button.btn{font:500 13px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:6px 10px;cursor:pointer}
-button.btn:hover{border-color:var(--axis)}
-select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.banner{display:none;margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--accent-wash);font-size:14px;align-items:center;gap:12px;flex-wrap:wrap}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.brand{font-weight:750;font-size:17px;margin-right:auto;display:flex;align-items:center;gap:9px}
+.coin{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9a521 55%,#9a6a0c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+select,.btn{font:500 14px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:7px 11px;cursor:pointer;max-width:100%}
+.btn:hover,select:hover{border-color:var(--ink-3)}
+select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--wash);border:1px solid var(--rule);border-radius:12px;padding:3px}
+.tabs button{font:600 14px var(--f-body);color:var(--ink-2);background:none;border:0;border-radius:9px;padding:7px 14px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--rule),0 1px 3px rgba(0,0,0,.06)}
+.banner{display:none;margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--gold-wash);font-size:15px;align-items:center;gap:12px;flex-wrap:wrap}
 .banner.show{display:flex}
-.banner.err{background:#fde8e4;color:#7a1d0e}
-header.top{padding-block:36px 24px;display:grid;gap:14px;border-bottom:1px solid var(--rule)}
-.lede{font-size:18px;color:var(--ink-2);max-width:64ch}
-.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--f-mono);font-size:12px;color:var(--ink-2)}
-nav.toc{display:flex;flex-wrap:wrap;gap:6px;padding-block:14px;border-bottom:1px solid var(--rule)}
-nav.toc a{font-size:13px;color:var(--ink-2);text-decoration:none;padding:4px 10px;border-radius:999px;border:1px solid var(--rule)}
-nav.toc a:hover{color:var(--ink);border-color:var(--axis)}
-section{padding-block:40px 6px;display:grid;gap:16px}
-section > .head{display:grid;gap:8px}
-.verdict{background:var(--accent-wash);border-radius:12px;padding:24px;display:grid;gap:14px}
-.verdict.good{background:var(--good-wash)}
-.verdict .big{font-size:clamp(23px,3.4vw,31px);font-weight:700;line-height:1.2}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-.fact{display:grid;gap:4px;align-content:start}
-.fact b{font-size:15px}
-.fact span{color:var(--ink-2);font-size:14px}
-.card{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:16px;min-width:0}
-.caption{color:var(--ink-2);font-size:14px;max-width:74ch}
-.caption strong{color:var(--ink)}
-.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:8px;padding:2px;background:var(--wash)}
-.seg button{font:500 13px var(--f-body);color:var(--ink-2);background:none;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink-2);margin-bottom:6px}
-.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
-.chart{width:100%;min-width:0}
-.chart svg{display:block;overflow:visible}
-.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-svg text{font-family:var(--f-body);fill:var(--ink-2);font-size:12px}
-svg .num{font-family:var(--f-mono);font-size:11px}
-svg .lbl{fill:var(--ink);font-size:12.5px}
-svg .lbl.gs{font-weight:700}
-svg .ptitle{fill:var(--ink);font-weight:600;font-size:13px}
-.note{border-left:3px solid var(--axis);padding:4px 0 4px 12px;color:var(--ink-2);font-size:14px;max-width:74ch}
-.note.warn{border-color:var(--accent)}
-.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
-th{font-weight:600;color:var(--ink-2);font-size:12px;background:var(--wash);position:sticky;top:0}
+.banner.err{background:var(--bad-wash);color:var(--bad)}
+
+/* hero */
+.hero{margin-top:22px;border-radius:20px;padding:clamp(22px,4vw,38px);display:grid;gap:18px;
+  background:linear-gradient(135deg,var(--gold-wash),var(--surface) 70%);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.hero.yes{background:linear-gradient(135deg,var(--pass-wash),var(--surface) 70%)}
+.q{font-size:15px;color:var(--ink-2);font-weight:500}
+.answer{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.stamp{flex:none;font-weight:800;font-size:clamp(28px,5vw,40px);line-height:1;padding:12px 20px;border-radius:14px;background:var(--surface);border:2px solid currentColor;color:var(--near)}
+.hero.yes .stamp{color:var(--pass)}
+.answer h1{font-size:clamp(24px,3.8vw,34px);font-weight:750;letter-spacing:-.01em;flex:1 1 320px}
+.hero .sub{font-size:17px;color:var(--ink-2);max-width:68ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:24px;font-weight:750;line-height:1.2}
+.stat span{font-size:13.5px;color:var(--ink-2)}
+
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;padding-top:22px}
+nav.toc a{font-size:14px;font-weight:500;color:var(--ink-2);text-decoration:none;padding:6px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--rule)}
+nav.toc a:hover{color:var(--ink);border-color:var(--ink-3)}
+
+section{padding-top:52px;display:grid;gap:18px}
+.shead{display:grid;gap:8px;max-width:72ch}
+.num-badge{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font-weight:750;font-size:15px;margin-right:10px;vertical-align:3px}
+:root[data-theme="dark"] .num-badge{color:#1b1a16}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .num-badge{color:#1b1a16}}
+.lead{color:var(--ink-2);font-size:16.5px}
+.lead strong{color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,2.6vw,24px);box-shadow:var(--shadow);min-width:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl > span{font-size:13px;font-weight:600;color:var(--ink-2)}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.step{display:grid;gap:6px;align-content:start}
+.step .ico{font-size:28px;line-height:1}
+.step p{color:var(--ink-2);font-size:15px}
+
+/* status chips */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:650;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.chip.pass{background:var(--pass-wash);color:var(--pass)}
+.chip.near{background:var(--near-wash);color:var(--near)}
+.chip.flat{background:var(--flat-wash);color:var(--ink-2)}
+.chip.bad{background:var(--bad-wash);color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--ink-2)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+
+/* horizon cards */
+.hcard{display:grid;gap:12px;align-content:start}
+.hcard .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hcard .big{font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.hcard .big small{font-size:16px;font-weight:600;color:var(--ink-2);letter-spacing:0;margin-left:6px}
+.hcard .who{font-size:14px;color:var(--ink-2)}
+.hcard .who b{color:var(--ink)}
+.hcard .plain{font-size:15px;border-top:1px solid var(--rule);padding-top:10px}
+.gauge{position:relative;height:40px;margin:16px 0 22px}
+.gauge .trk{position:absolute;left:0;right:0;top:16px;height:8px;border-radius:99px;background:var(--track)}
+.gauge .band{position:absolute;top:10px;height:20px;border-radius:6px;background:var(--chance);outline:1px dashed var(--ink-3);outline-offset:-1px}
+.gauge .mid{position:absolute;top:4px;bottom:-2px;width:2px;background:var(--mid);transform:translateX(-1px)}
+.gauge .lab{position:absolute;top:44px;font-size:12px;color:var(--ink-3);transform:translateX(-50%);white-space:nowrap;font-family:var(--f-mono)}
+.gauge .pin{position:absolute;top:10px;width:20px;height:20px;border-radius:50%;transform:translateX(-50%);border:3px solid var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.gauge .pin.best{background:var(--ink)}
+.gauge .pin.gs{background:var(--gold-2)}
+.key{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:0}
+.key.best{background:var(--ink)} .key.gs{background:var(--gold-2)}
+
+/* bar rows (HTML charts) */
+.rows{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:minmax(150px,30%) 1fr 70px;gap:12px;align-items:center;padding:6px 8px;border-radius:10px}
+.row:hover{background:var(--wash)}
+.row.gs{background:var(--gold-wash)}
+.row .nm{min-width:0;line-height:1.25}
+.row .nm b{display:block;font-size:15px;font-weight:600}
+.row.gs .nm b{font-weight:800}
+.row .nm span{font-size:12px;color:var(--ink-3);font-family:var(--f-mono)}
+.row .val{font-family:var(--f-mono);font-size:15px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.trk2{position:relative;height:26px}
+.trk2 .band{position:absolute;top:0;bottom:0;background:var(--chance);border-radius:4px}
+.trk2 .mid{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--mid);transform:translateX(-1px)}
+.trk2 .b{position:absolute;top:5px;height:16px;border-radius:4px;min-width:3px}
+.trk2 .rng{position:absolute;top:11px;height:4px;border-radius:2px}
+.trk2 .dot{position:absolute;top:6px;width:14px;height:14px;border-radius:50%;transform:translateX(-50%);border:2px solid var(--surface)}
+.b.pass,.dot.pass,.rng.pass{background:var(--pass)} .b.near,.dot.near,.rng.near{background:var(--near)} .b.flat,.dot.flat,.rng.flat{background:var(--flat)} .b.bad,.dot.bad,.rng.bad{background:var(--bad)}
+.axis{display:grid;grid-template-columns:minmax(150px,30%) 1fr 70px;gap:12px;padding:0 8px;font-size:12px;color:var(--ink-3);font-family:var(--f-mono)}
+.axis .scale{position:relative;height:18px}
+.axis .scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis .scale span:first-child{transform:none}
+.axis .scale span:last-child{transform:translateX(-100%)}
+@media (max-width:620px){
+  .row{grid-template-columns:1fr 64px;row-gap:4px}
+  .row .nm{grid-column:1 / -1}
+  .axis{grid-template-columns:1fr 64px}
+  .axis > :first-child{display:none}
+}
+
+/* luck / near cards */
+.luck{display:grid;gap:10px;align-content:start}
+.luck .big{font-size:34px;font-weight:800;line-height:1}
+.pbar{display:grid;gap:6px;font-size:14px}
+.pbar .pl{display:flex;justify-content:space-between;gap:8px;color:var(--ink-2)}
+.pbar .pl b{color:var(--ink);font-family:var(--f-mono)}
+.meter{height:10px;border-radius:99px;background:var(--track);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px}
+.callout{border-radius:14px;padding:16px 18px;background:var(--wash);font-size:15.5px;color:var(--ink-2);max-width:78ch}
+.callout strong{color:var(--ink)}
+
+/* ablation */
+.abl{display:grid;gap:10px;align-content:start}
+.abl > .chip{justify-self:start;white-space:normal}
+
+/* glossary */
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.gloss .card{box-shadow:none;display:grid;gap:4px;align-content:start}
+.gloss b{font-size:15.5px}
+.gloss span{font-size:14.5px;color:var(--ink-2)}
+
+/* details */
+details.more{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:0}
+details.more > summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.more > summary::after{content:"+";font-size:20px;line-height:1;color:var(--ink-3)}
+details.more[open] > summary::after{content:"–"}
+details.more > .in{padding:0 18px 18px;display:grid;gap:12px}
+.small{font-size:14px;color:var(--ink-2)}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-weight:650;color:var(--ink-2);font-size:13px;background:var(--wash)}
 th.sort{cursor:pointer;user-select:none}
-th.sort:hover{color:var(--ink)}
-td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:12.5px}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
-tr.gs td{background:var(--accent-wash)}
+tr.gs td{background:var(--gold-wash);font-weight:600}
 td.wrap{white-space:normal;min-width:220px}
-.chip{display:inline-block;font-family:var(--f-mono);font-size:11px;padding:1px 7px;border-radius:999px;background:var(--wash);border:1px solid var(--rule);color:var(--ink-2);margin:1px 3px 1px 0}
-.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--wash);border:1px solid var(--rule);color:var(--ink-2)}
-.pill.yes{background:var(--good-wash);color:var(--good);border-color:transparent}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.tile{display:grid;gap:2px}
-.tile .v{font-size:27px;font-weight:650}
-.tile .k{font-size:13px;color:var(--ink-2)}
-details{border-top:1px solid var(--rule);padding-top:10px}
-summary{cursor:pointer;font-size:14px;color:var(--ink-2);font-weight:500}
-dl.gloss{display:grid;grid-template-columns:minmax(140px,200px) 1fr;gap:10px 20px;margin:0}
-dl.gloss dt{font-weight:600}
-dl.gloss dd{margin:0;color:var(--ink-2)}
-@media (max-width:560px){dl.gloss{grid-template-columns:1fr;gap:2px}dl.gloss dd{margin-bottom:10px}}
-.md{font-size:14px;max-width:none}
-.md h1{font-size:24px;margin:18px 0 8px}.md h2{font-size:19px;margin:22px 0 8px}
-.md p{margin:8px 0;max-width:80ch}
-.md .tablewrap{margin:8px 0}
-.md code{font-family:var(--f-mono);font-size:12.5px;background:var(--wash);padding:1px 4px;border-radius:4px}
 .files{display:flex;flex-wrap:wrap;gap:8px}
-.files a{font-family:var(--f-mono);font-size:12px;text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2)}
-.files a:hover{color:var(--ink);border-color:var(--axis)}
-#tip{position:fixed;pointer-events:none;z-index:30;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.14);max-width:290px;line-height:1.45}
-#tip .t{font-weight:600;margin-bottom:2px}
+.files a{font-family:var(--f-mono);font-size:13px;text-decoration:none;padding:4px 11px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2)}
+.md{font-size:14px}
+.md h1{font-size:22px;margin:16px 0 8px}.md h2{font-size:18px;margin:20px 0 8px}
+.md p{margin:8px 0}
+.md .tablewrap{margin:8px 0}
+#tip{position:fixed;pointer-events:none;z-index:30;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:9px 12px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:300px;line-height:1.45}
+#tip .t{font-weight:700;margin-bottom:3px}
 #tip .r{display:flex;justify-content:space-between;gap:14px}
 #tip .r b{font-family:var(--f-mono);font-weight:500}
-.hit{fill:transparent}
-.empty{color:var(--ink-3);font-size:14px;padding:12px 0}
-footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:13px}
+.empty{color:var(--ink-3);font-size:15px;padding:12px 0}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--rule);color:var(--ink-3);font-size:13.5px}
 </style>
 </head>
 <body>
 <div class="bar"><div class="wrap">
-  <div class="brand"><i></i>GoldSent results</div>
-  <label class="ctl-label" for="runSel">Run</label>
+  <div class="brand"><span class="coin" aria-hidden="true"></span>GoldSent results</div>
   <select id="runSel" aria-label="Choose a run"></select>
   <span id="targetCtl"></span>
-  <button class="btn" id="themeBtn" type="button" aria-label="Switch light or dark">Theme</button>
+  <button class="btn" id="themeBtn" type="button" aria-label="Switch light or dark">◐ Theme</button>
 </div></div>
 
 <div class="wrap">
@@ -150,28 +236,45 @@ const isNum = v => typeof v === "number" && isFinite(v);
 const f3 = v => isNum(v) ? v.toFixed(3) : "–";
 const f4 = v => isNum(v) ? v.toFixed(4) : "–";
 const pct = (v, d=1) => isNum(v) ? (v*100).toFixed(d) + "%" : "–";
+const pts = v => isNum(v) ? `${v >= 0 ? "+" : "−"}${Math.abs(v*100).toFixed(1)} pts` : "–";
 const pfmt = v => !isNum(v) ? "–" : v < 0.001 ? "<0.001" : v.toFixed(3);
 const uniq = a => [...new Set(a)];
 const by = k => (a, b) => (a[k] > b[k]) - (a[k] < b[k]);
-const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
-const SUBSET_NAME = {all: "All test days", high_vol: "High volatility", festival: "Festival days"};
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
 const tipRow = (k, v) => `<div class="r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
 const tipAttr = (title, rows) => `data-tip="${esc(`<div class="t">${esc(title)}</div>` + rows.map(r => tipRow(...r)).join(""))}"`;
-function niceStep(range, target=5){
-  const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const n = raw / mag; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
-}
-function ticks(lo, hi, target=5){
-  const st = niceStep(hi - lo, target), out = [];
-  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-12; v += st) out.push(+v.toFixed(10));
-  return out;
-}
-function widthOf(el){ return Math.max(280, Math.floor(el.clientWidth || 600)); }
-function labelW(names, W){ const L = Math.max(...names.map(n => n.length), 6); return Math.min(W < 520 ? 118 : 175, 14 + L * 7.2); }
+
+// Plain-language names for models, data groups and test-day subsets.
+const MODEL_NAME = {
+  naive_prev: "Copy the last move", naive_majority: "Always guess the usual direction",
+  price_only: "Prices only", price_macro: "Prices + economy", price_macro_news: "Prices + economy + news",
+  price_macro_social: "Prices + economy + social media", price_macro_cot: "Prices + economy + big traders",
+  single_market_mcx: "MCX data only", single_market_xau: "International gold data only",
+  full_no_attention: "All data, no attention layer", full_tree: "All data, tree model", goldsent: "GoldSent (full model)",
+};
+const GROUP_NAME = {
+  price_mcx: "MCX gold prices", price_xau: "International gold prices", cross_market: "MCX vs international gap",
+  macro: "Economy (dollar, oil, yields)", policy: "Government policy (duties)", seasonal: "Festivals & seasons",
+  demand: "Physical demand", positioning: "Big traders' positions", news: "News sentiment", social: "Social media & search",
+};
+const ABLATE_NAME = {
+  ablate_news: "news sentiment", ablate_social: "social media & search", ablate_cot: "big traders' positions",
+  ablate_cross_market: "international gold & MCX gap", ablate_india_specific: "India data (festivals, policy, demand)",
+  ablate_attention: "the attention layer",
+};
+const SUBSET_NAME = {all: "All days", festival: "Festival days", high_vol: "Wild-swing days"};
+const SUBSET_LONG = {all: "all test days", festival: "festival days", high_vol: "days with big price swings"};
+const mName = m => MODEL_NAME[m] || ABLATE_NAME[m] && `GoldSent without ${ABLATE_NAME[m]}` || m;
+const isAbl = m => /^ablate_/.test(m);
+const STATUS = {
+  pass: ["✓ Passed strict check", "pass"], near: ["! Looked good, failed strict check", "near"],
+  flat: ["≈ Coin-flip level", "flat"],
+};
+const chip = st => `<span class="chip ${STATUS[st][1]}">${STATUS[st][0]}</span>`;
 
 // ---------------------------------------------------------------- state
 const S = { runs: [], runsDir: "", run: null, name: null, target: null,
-  accSubset: "all", mccSubset: "all", permModel: null, attnModel: null, tH: null, tS: "all", sortK: "mcc", sortDir: -1 };
+  cH: null, cS: "all", stH: null, tH: null, tS: "all", sortK: "balanced_accuracy", sortDir: -1 };
 
 async function getJSON(url){
   const r = await fetch(url, {cache: "no-store"});
@@ -193,7 +296,7 @@ async function loadRuns(){
 function runLabel(r, i){
   const t = new Date(r.time);
   const when = isNaN(t) ? r.time : t.toLocaleString(undefined, {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
-  return `${when} · ${r.name}${r.synthetic ? " (synthetic demo)" : ""}${i === 0 ? " · latest" : ""}`;
+  return `${i === 0 ? "Latest · " : ""}${when}${r.synthetic ? " · demo data" : ""} (${r.name})`;
 }
 function fillRunSelect(){
   const sel = $("#runSel");
@@ -214,88 +317,336 @@ async function openRun(name){
     history.replaceState(null, "", "#run=" + encodeURIComponent(name));
     const targets = uniq(d.metrics.map(r => r.target));
     if (!targets.includes(S.target)) S.target = targets.includes("mcx") ? "mcx" : targets[0];
-    S.permModel = null; S.attnModel = null; S.tH = null;
     showErr(""); render();
   } catch (e) { showErr(`Could not read run ${name}: ${e.message}`); }
 }
 function renderEmpty(){
-  $("#app").innerHTML = `<header class="top"><div class="eyebrow">No runs yet</div><h1>Nothing to show yet</h1>
-  <p class="lede">The site reads results from <span class="mono">${esc(S.runsDir)}</span>. Run <code>goldsent evaluate</code>
-  (or <code>goldsent demo --quick</code> for a synthetic test) in another Terminal window. This page checks for new runs every 20 seconds.</p></header>`;
+  $("#app").innerHTML = `<div class="hero"><div class="q">No results yet</div>
+    <div class="answer"><h1>Nothing to show yet</h1></div>
+    <p class="sub">This page reads results from <code>${esc(S.runsDir)}</code>. Run <code>goldsent evaluate</code>
+    (or <code>goldsent demo --quick</code> for a quick test) in another Terminal window. The page checks for new results every 20 seconds.</p></div>`;
 }
 
 // ---------------------------------------------------------------- derived data
 function D(){
-  const d = S.run, t = S.target;
+  const d = S.run, t = S.target, alpha = d.alpha ?? 0.05;
   const metrics = d.metrics.filter(r => r.target === t);
   const horizons = uniq(metrics.map(r => r.horizon)).sort((a, b) => a - b);
-  const order = d.models.map(m => m.model);
-  const modelsIn = uniq(metrics.map(r => r.model));
-  const models = [...order.filter(m => modelsIn.includes(m)), ...modelsIn.filter(m => !order.includes(m)).sort()];
-  const subsets = uniq(metrics.map(r => r.subset));
-  const alpha = d.alpha ?? 0.05;
+  const subsets = ["all", "festival", "high_vol"].filter(s => metrics.some(r => r.subset === s))
+    .concat(uniq(metrics.map(r => r.subset)).filter(s => !["all", "festival", "high_vol"].includes(s)));
   const verdict = d.verdict.filter(r => !r.target || r.target === t);
   const held = verdict.filter(r => r.holds);
   const near = verdict.filter(r => !r.holds && isNum(r.p_raw) && r.p_raw < alpha).sort(by("p_raw"));
   let family = d.source.verdict === "verdict.csv" ? d.verdict.length : null;
-  if (family == null) {   // older runs: count the tests the verdict corrects over
+  if (family == null) {
     const dir = d.metrics.filter(r => r.model !== "naive_majority" && isNum(r.pt_hac_pvalue)).length;
     const dm = d.dm.filter(r => r.reference === "price_only").length;
     family = dir + dm || null;
   }
-  const hcol = h => SERIES[horizons.indexOf(h) % SERIES.length];
+  const vmap = new Map(verdict.filter(r => /direction/.test(r.claim)).map(r => [`${r.model}|${r.horizon}|${r.subset}`, r]));
+  const status = r => {
+    const v = vmap.get(`${r.model}|${r.horizon}|${r.subset}`);
+    if (v && v.holds) return "pass";
+    if (isNum(r.pt_hac_pvalue) && r.pt_hac_pvalue < alpha) return "near";
+    return "flat";
+  };
   const nOf = sub => Math.max(0, ...metrics.filter(r => r.subset === sub).map(r => r.n || 0));
-  return {d, t, metrics, horizons, models, subsets, alpha, held, near, family, hcol, nOf};
+  const hw = sub => { const n = nOf(sub); return n ? 1.96 * 0.5 / Math.sqrt(n) : 0; };
+  const main = metrics.filter(r => !isAbl(r.model));
+  const models = uniq(main.map(r => r.model));
+  const abl = uniq(metrics.map(r => r.model).filter(isAbl));
+  const get = (m, h, s = "all") => metrics.find(r => r.model === m && r.horizon === h && r.subset === s);
+  return {d, t, alpha, metrics, main, horizons, subsets, held, near, family, status, nOf, hw, models, abl, get};
 }
 
 // ---------------------------------------------------------------- render
 function render(){
   const X = D(), d = X.d;
   const targetsAll = uniq(d.metrics.map(r => r.target));
-  $("#targetCtl").innerHTML = targetsAll.length > 1 ? `<span class="seg" role="group" aria-label="Target">${targetsAll.map(t =>
-     `<button type="button" data-target="${esc(t)}" aria-pressed="${t === S.target}">${esc(t.toUpperCase())}</button>`).join("")}</span>` : "";
+  $("#targetCtl").innerHTML = targetsAll.length > 1 ? `<span class="tabs" role="group" aria-label="Which gold">${targetsAll.map(t =>
+     `<button type="button" data-target="${esc(t)}" aria-pressed="${t === S.target}">${t === "mcx" ? "MCX gold (India)" : t === "xau" ? "International gold" : esc(t.toUpperCase())}</button>`).join("")}</span>` : "";
   if (!d.metrics.length) {
-    $("#app").innerHTML = `<header class="top"><div class="eyebrow">Run ${esc(d.name)}</div><h1>This run has no results table</h1>
-      <p class="lede">Neither metrics.csv nor readable tables in report.md were found. It may still be running, or it stopped early.</p></header>`;
+    $("#app").innerHTML = `<div class="hero"><div class="q">Run ${esc(d.name)}</div><div class="answer"><h1>This run has no results yet</h1></div>
+      <p class="sub">No results table was found. The run may still be going, or it stopped early.</p></div>`;
     return;
   }
-  const T = X.t.toUpperCase();
-  const sections = [
-    ["verdict", "Verdict", true], ["accuracy", "Direction accuracy", true],
-    ["stability", "Run-to-run spread", d.repeats.length > 0], ["brier", "Probability quality", true],
-    ["importance", "What models use", d.importance.length > 0], ["attention", "Where attention goes", d.attention.length > 0],
-    ["models", "Models", d.models.length > 0], ["tables", "All numbers", true], ["report", "Full report", !!d.report_md], ["glossary", "Glossary", true]];
-  const nAll = X.nOf("all");
-  const meta = [`Target: ${T} gold, up or down`, `Horizons: ${X.horizons.join(", ")} day${X.horizons.length > 1 ? "s" : ""}`,
-    nAll ? `${nAll.toLocaleString()} test days` : null, d.seeds ? `${d.seeds} seed${d.seeds > 1 ? "s" : ""}` : null,
-    `Holm correction at ${Math.round(X.alpha * 100)}%`, X.family ? `${X.family} tests corrected together` : null].filter(Boolean);
-  const survived = X.held.length;
-  const lede = survived === 0
-    ? `Not in this run. Across ${X.horizons.join(", ")} day horizons, no model called the direction of ${esc(T)} gold better than chance, and none gave better probabilities than the price-only model, once ${X.family ? `all ${X.family} tests are` : "every test is"} corrected together.`
-    : `${survived} of ${X.family ?? "the"} tests survive Holm correction. They are listed in the verdict below. Everything else on this page is descriptive.`;
+  if (!X.horizons.includes(S.cH)) S.cH = X.horizons[0];
+  if (!X.horizons.includes(S.stH)) S.stH = X.horizons[0];
+  if (!X.subsets.includes(S.cS)) S.cS = X.subsets[0];
+  const hasNear = X.near.some(r => /direction/.test(r.claim));
+  const hasStab = d.repeats.some(r => r.target === X.t);
+  const sections = [["how", "How it works"], ["glance", "Results by time period"], ["compare", "Every model"],
+    hasNear && ["luck", "Lucky-looking results"], (X.abl.length || d.importance.length) && ["help", "Does each data source help?"],
+    hasStab && ["stable", "Same result every time?"], ["words", "Words explained"], ["more", "For researchers"]].filter(Boolean);
 
   $("#app").innerHTML = `
-  ${d.synthetic ? `<div class="banner show" style="margin-top:14px"><b>Synthetic demo data.</b> These numbers only show that the pipeline runs. Do not report them.</div>` : ""}
-  <header class="top">
-    <div class="eyebrow">GoldSent evaluation · run ${esc(d.name)}</div>
-    <h1>Can sentiment and attention predict where ${esc(T)} gold goes next?</h1>
-    <p class="lede">${lede}</p>
-    <div class="meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>
-  </header>
-  <nav class="toc" aria-label="Sections">${sections.filter(s => s[2]).map(s => `<a href="#${s[0]}">${s[1]}</a>`).join("")}</nav>
-  ${secVerdict(X)}
-  ${secAccuracy(X)}
-  ${d.repeats.length ? secSpread(X) : ""}
-  ${secBrier(X)}
-  ${d.importance.length ? secImportance(X) : ""}
-  ${d.attention.length ? secAttention(X) : ""}
-  ${d.models.length ? secModels(X) : ""}
-  ${secTables(X)}
-  ${d.report_md ? secReport(X) : ""}
-  ${secGlossary()}
-  <footer>Run ${esc(d.name)} · read from ${esc(S.runsDir)}. Headline tables use the first seed. p-values are raw unless labelled Holm.
-  ${d.skipped.length ? ` Skipped for missing data: ${esc(d.skipped.join(", "))}.` : ""}</footer>`;
-  drawCharts();
+  ${d.synthetic ? `<div class="banner show"><b>Demo data.</b> These numbers are made up to test the software. Do not use them.</div>` : ""}
+  ${heroHTML(X)}
+  <nav class="toc" aria-label="Sections">${sections.map(s => `<a href="#${s[0]}">${s[1]}</a>`).join("")}</nav>
+  ${howHTML(X)}
+  ${glanceHTML(X)}
+  ${compareShell(X)}
+  ${hasNear ? luckHTML(X) : ""}
+  ${X.abl.length ? ablationHTML(X) : d.importance.length ? importanceHTML(X) : ""}
+  ${hasStab ? stableShell(X) : ""}
+  ${wordsHTML(X)}
+  ${moreHTML(X)}
+  <footer>Run ${esc(d.name)} · results read from ${esc(S.runsDir)}.${d.skipped.length ? ` Models skipped because their data was missing: ${esc(d.skipped.join(", "))}.` : ""} This page refreshes its list of runs every 20 seconds.</footer>`;
+  drawCompare(); drawStable(); fullTable();
+}
+
+function heroHTML(X){
+  const d = X.d, T = X.t === "mcx" ? "MCX gold" : X.t === "xau" ? "international gold" : X.t.toUpperCase();
+  const n = X.nOf("all"), hs = X.horizons, nm = X.models.length;
+  const dirHeld = X.held.filter(r => /direction/.test(r.claim));
+  const yes = X.held.length > 0;
+  const hList = hs.length > 1 ? `${hs.slice(0, -1).join(", ")} or ${hs[hs.length - 1]} days` : `${hs[0]} day${hs[0] > 1 ? "s" : ""}`;
+  const head = yes
+    ? `${plural(X.held.length, "result")} passed the strict check.`
+    : `None of the models can tell whether ${esc(T)} will go up or down better than tossing a coin.`;
+  const sub = yes
+    ? `${dirHeld.length ? `Passed: ${dirHeld.map(r => `${esc(mName(r.model))} at ${r.horizon} day${r.horizon > 1 ? "s" : ""} (${pct(r.estimate)} right)`).join("; ")}.` : ""} Everything else on this page is at coin-flip level. Scroll down for details.`
+    : `We asked ${plural(nm, "model")} to guess the direction ${hList} ahead, on ${n.toLocaleString()} trading days the models had never seen${d.seeds > 1 ? `, and trained each one ${d.seeds} times` : ""}. The best score was close to 50%, which is what a coin gets. After a strict check for luck${X.family ? ` (we ran ${X.family.toLocaleString()} tests in total)` : ""}, nothing passed.`;
+  const allRows = X.main.filter(r => r.subset === "all" && r.model !== "naive_majority" && isNum(r.balanced_accuracy));
+  const best = allRows.reduce((a, r) => !a || r.balanced_accuracy > a.balanced_accuracy ? r : a, null);
+  return `<div class="hero ${yes ? "yes" : ""}">
+    <div class="q">The question: can news, prices and festival data predict whether ${esc(T)} goes up or down?</div>
+    <div class="answer"><div class="stamp">${yes ? "Partly" : "No"}</div><h1>${head}</h1></div>
+    <p class="sub">${sub}</p>
+    <div class="stats">
+      <div class="stat"><b>${best ? pct(best.balanced_accuracy) : "–"}</b><span>best score${best ? ` (${esc(mName(best.model))}, ${best.horizon}-day)` : ""}</span></div>
+      <div class="stat"><b>50%</b><span>what a coin toss gets</span></div>
+      <div class="stat"><b>${n.toLocaleString()}</b><span>test days</span></div>
+      <div class="stat"><b>${nm}${X.abl.length ? ` + ${X.abl.length}` : ""}</b><span>models${X.abl.length ? " + “remove one input” tests" : " compared"}</span></div>
+    </div>
+  </div>`;
+}
+
+function howHTML(X){
+  const hs = X.horizons.map(h => `${h}`).join(", ");
+  return `<section id="how">
+    <div class="shead"><h2><span class="num-badge">1</span>How the test works</h2>
+    <p class="lead">Think of it like a weather forecast for gold. The question is simple: <strong>will the price be higher or lower after a few days?</strong></p></div>
+    <div class="steps">
+      <div class="card step"><div class="ico">📥</div><h3>Feed in the data</h3><p>Past gold prices (MCX and international), the economy, news mood, big traders' bets, and Indian festival and wedding seasons.</p></div>
+      <div class="card step"><div class="ico">🔮</div><h3>Models make a guess</h3><p>Each model says <b>Up</b> or <b>Down</b> for ${hs} day${X.horizons.length > 1 || X.horizons[0] > 1 ? "s" : ""} ahead. Models only learn from the past, never from the days they are tested on.</p></div>
+      <div class="card step"><div class="ico">✅</div><h3>Check against reality</h3><p>We count how often each guess was right. A coin toss is right <b>50%</b> of the time, so a useful model has to do clearly better than 50%.</p></div>
+    </div>
+  </section>`;
+}
+
+// gauge from (50-D)% to (50+D)%
+function gauge(D, band, marks){
+  const pos = v => Math.max(0, Math.min(100, 50 + (v - 0.5) / D * 50));
+  return `<div class="gauge" aria-hidden="true"><div class="trk"></div>
+    <div class="band" style="left:${pos(0.5 - band)}%;width:${pos(0.5 + band) - pos(0.5 - band)}%"></div>
+    <div class="mid" style="left:50%"></div>
+    <span class="lab" style="left:0;transform:none">${pct(0.5 - D, 0)}</span><span class="lab" style="left:50%">50% coin</span><span class="lab" style="left:100%;transform:translateX(-100%)">${pct(0.5 + D, 0)}</span>
+    ${marks.map(m => `<div class="pin ${m.cls}" style="left:${pos(m.v)}%"></div>`).join("")}
+  </div>`;
+}
+
+function glanceHTML(X){
+  const band = X.hw("all");
+  const cards = X.horizons.map(h => {
+    const rows = X.main.filter(r => r.subset === "all" && r.horizon === h && r.model !== "naive_majority" && isNum(r.balanced_accuracy));
+    const best = rows.reduce((a, r) => !a || r.balanced_accuracy > a.balanced_accuracy ? r : a, null);
+    const gs = rows.find(r => r.model === "goldsent");
+    return {h, best, gs};
+  });
+  const devs = cards.flatMap(c => [c.best, c.gs]).filter(Boolean).map(r => Math.abs(r.balanced_accuracy - 0.5));
+  const Dm = Math.max(0.05, band * 1.6, ...devs.map(v => v * 1.3));
+  return `<section id="glance">
+    <div class="shead"><h2><span class="num-badge">2</span>Results for each time period</h2>
+    <p class="lead">The big number is the <strong>best model's score</strong>. On each line, the <strong>gold dot</strong> is GoldSent and the other dot is the best model. The <strong>grey shaded zone</strong> is where pure guessing usually lands, so a dot inside it is no better than a coin.</p></div>
+    <div class="grid3">${cards.map(c => {
+      if (!c.best) return "";
+      const st = X.status(c.best), b = c.best.balanced_accuracy;
+      const marks = [{v: b, cls: "best", tag: "Best"}];
+      if (c.gs && c.gs.model !== c.best.model) marks.push({v: c.gs.balanced_accuracy, cls: "gs", tag: "GoldSent"});
+      else if (c.gs) marks[0] = {v: b, cls: "gs", tag: "GoldSent"};
+      return `<div class="card hcard">
+        <div class="top"><h3>${c.h} day${c.h > 1 ? "s" : ""} ahead</h3>${chip(st)}</div>
+        <div class="big">${pct(b)}<small>right</small></div>
+        <div class="who"><span class="key best"></span>Best: <b>${esc(mName(c.best.model))}</b>${c.gs && c.gs.model !== c.best.model ? `<br><span class="key gs"></span>GoldSent: <b>${pct(c.gs.balanced_accuracy)}</b>` : ""}</div>
+        ${gauge(Dm, band, marks)}
+        <p class="plain">${st === "pass"
+          ? `Out of every 100 days, about <b>${Math.round(b * 100)}</b> right. This passed the strict luck check.`
+          : `Out of every 100 days, about <b>${Math.round(b * 100)}</b> right, against <b>50</b> for a coin. ${b <= 0.5 ? "That is not better than guessing." : "Too close to 50 to rule out luck."}`}</p>
+      </div>`; }).join("")}</div>
+  </section>`;
+}
+
+function compareShell(X){
+  return `<section id="compare">
+    <div class="shead"><h2><span class="num-badge">3</span>Every model, side by side</h2>
+    <p class="lead">Bars to the <strong>right of the middle line</strong> did better than a coin, bars to the left did worse. If a bar stays inside the <strong>grey zone</strong>, the difference is small enough to be luck.</p></div>
+    <div class="card" style="display:grid;gap:16px">
+      <div class="controls">
+        <div class="ctl"><span>Looking ahead</span><div class="tabs" id="cH">${X.horizons.map(h => `<button type="button" data-v="${h}" aria-pressed="${h === S.cH}">${h} day${h > 1 ? "s" : ""}</button>`).join("")}</div></div>
+        <div class="ctl"><span>Which days</span><div class="tabs" id="cS">${X.subsets.map(s => `<button type="button" data-v="${esc(s)}" aria-pressed="${s === S.cS}">${esc(SUBSET_NAME[s] || s)}</button>`).join("")}</div></div>
+      </div>
+      <div class="legend"><span><i class="sw" style="background:var(--pass)"></i>Passed strict check</span><span><i class="sw" style="background:var(--near)"></i>Looked good, failed strict check</span><span><i class="sw" style="background:var(--flat)"></i>Coin-flip level</span><span><i class="sw" style="background:var(--chance)"></i>Luck zone</span></div>
+      <div id="compareChart"></div>
+      <p class="small" id="compareNote"></p>
+    </div>
+  </section>`;
+}
+function axisHTML(lo, hi, fmt){
+  return `<div class="axis"><span></span><div class="scale"><span style="left:0">${fmt(lo)}</span><span style="left:50%">${fmt((lo + hi) / 2)}</span><span style="left:100%">${fmt(hi)}</span></div><span></span></div>`;
+}
+function drawCompare(){
+  const el = $("#compareChart"); if (!el) return;
+  const X = D();
+  const rows = X.main.filter(r => r.horizon === S.cH && r.subset === S.cS && isNum(r.balanced_accuracy))
+    .sort((a, b) => b.balanced_accuracy - a.balanced_accuracy);
+  if (!rows.length) { el.innerHTML = `<p class="empty">No results for this choice.</p>`; return; }
+  const band = X.hw(S.cS), n = X.nOf(S.cS);
+  const Dm = Math.max(0.02, band * 1.25, ...rows.map(r => Math.abs(r.balanced_accuracy - 0.5) * 1.12));
+  const pos = v => 50 + (v - 0.5) / Dm * 50;
+  el.innerHTML = axisHTML(0.5 - Dm, 0.5 + Dm, v => pct(v, 0)) + `<div class="rows">${rows.map(r => {
+    const v = r.balanced_accuracy, st = r.model === "naive_majority" ? "flat" : X.status(r);
+    const l = Math.min(pos(0.5), pos(v)), w = Math.abs(pos(v) - pos(0.5));
+    return `<div class="row ${r.model === "goldsent" ? "gs" : ""}" tabindex="0" ${tipAttr(mName(r.model), [["right", pct(v)], ["vs coin", pts(v - 0.5)], ["test days", (r.n ?? "–").toLocaleString()], ["luck chance (raw p)", pfmt(r.pt_hac_pvalue)], ["status", STATUS[st][0]]])}>
+      <div class="nm"><b>${r.model === "goldsent" ? "★ " : ""}${esc(mName(r.model))}</b><span>${esc(r.model)}</span></div>
+      <div class="trk2"><div class="band" style="left:${pos(0.5 - band)}%;width:${pos(0.5 + band) - pos(0.5 - band)}%"></div><div class="mid" style="left:50%"></div>
+        <div class="b ${st}" style="left:${l}%;width:${w}%"></div></div>
+      <div class="val">${pct(v)}</div></div>`; }).join("")}</div>`;
+  const note = S.cS === "festival" ? `Only <b>${n} festival days</b> are in the test. With so few days, scores swing a lot by chance, which is why the grey zone is so wide.`
+    : S.cS === "high_vol" ? `Days when gold moved a lot (${n.toLocaleString()} days).`
+    : `Based on ${n.toLocaleString()} test days. “Always guess the usual direction” scores exactly 50% by design.`;
+  $("#compareNote").innerHTML = note + (S.cH > 1 ? ` For ${S.cH}-day guesses, back-to-back days overlap, so the real luck zone is a bit wider than drawn.` : "");
+}
+
+function luckHTML(X){
+  const near = X.near.filter(r => /direction/.test(r.claim)).slice(0, 3);
+  const exp = X.family ? Math.round(X.family * X.alpha) : null;
+  const fest = near.some(r => r.subset === "festival");
+  return `<section id="luck">
+    <div class="shead"><h2><span class="num-badge">4</span>Results that looked good, but were probably luck</h2>
+    <p class="lead">A few scores looked impressive at first${fest ? ", mostly on <strong>festival days</strong>" : ""}. Here is why we don't trust them.</p></div>
+    <div class="callout">🪙 <strong>The coin example:</strong> toss 20 coins 10 times each and one of them will probably land heads 8 times. That coin isn't special, you just tried many coins. We ran <strong>${X.family ? X.family.toLocaleString() : "many"} tests</strong>${exp ? `, so about <strong>${exp}</strong> would look “good” by pure luck` : ""}. The strict check (Holm correction) adjusts for this.</div>
+    <div class="grid3">${near.map(r => {
+      const raw = r.p_raw, adj = r.p_holm, n = X.get(r.model, r.horizon, r.subset)?.n;
+      const m = v => `<div class="meter"><i style="width:${Math.max(2, Math.min(100, (v || 0) * 100))}%;background:${v < X.alpha ? "var(--pass)" : "var(--near)"}"></i></div>`;
+      return `<div class="card luck">
+        <div class="small">${esc(mName(r.model))} · ${esc(SUBSET_LONG[r.subset] || r.subset)} · ${r.horizon}-day</div>
+        <div class="big">${pct(r.estimate)} <span class="small" style="font-size:15px;font-weight:600">right</span></div>
+        ${n ? `<div class="small">${n < 200 ? "⚠️ " : ""}Based on only <b>${n.toLocaleString()} days</b></div>` : ""}
+        <div class="pbar"><div class="pl"><span>Chance it's luck, first look</span><b>${pfmt(raw)}</b></div>${m(raw)}</div>
+        <div class="pbar"><div class="pl"><span>After the strict check</span><b>${pfmt(adj)}</b></div>${m(adj)}</div>
+        <p class="small">${isNum(adj) ? `After counting every test, the chance it is luck is about <b>${adj >= 0.5 ? "1 in 2 or more" : `1 in ${Math.max(2, Math.round(1 / adj))}`}</b>. To count, it would need to be below 1 in ${Math.round(1 / X.alpha)}.` : ""}</p>
+      </div>`; }).join("")}</div>
+  </section>`;
+}
+
+function ablationHTML(X){
+  const n = 5;
+  const items = X.abl.map(m => {
+    const per = X.horizons.map(h => {
+      const a = X.get(m, h), g = X.get("goldsent", h);
+      return {h, delta: a && g && isNum(a.balanced_accuracy) && isNum(g.balanced_accuracy) ? a.balanced_accuracy - g.balanced_accuracy : null};
+    });
+    return {m, per};
+  });
+  const band = X.hw("all");
+  const devs = items.flatMap(i => i.per.map(p => Math.abs(p.delta || 0)));
+  const Dm = Math.max(0.02, band * 1.25, ...devs.map(v => v * 1.15));
+  const pos = v => 50 + v / Dm * 50;
+  return `<section id="help">
+    <div class="shead"><h2><span class="num-badge">${X.near.some(r => /direction/.test(r.claim)) ? n : n - 1}</span>Does each type of data actually help?</h2>
+    <p class="lead">We took GoldSent, <strong>removed one type of data</strong>, and trained it again. If that data was useful, the score should <strong>drop</strong> (bar to the left). If nothing changes, the data wasn't helping.</p></div>
+    <div class="grid3">${items.map(it => {
+      const ds = it.per.map(p => p.delta).filter(isNum);
+      const hurt = ds.some(v => v < -band), helped = ds.length && ds.every(v => v >= -band);
+      const verd = hurt ? `<span class="chip pass">Removing it made things worse → it helps</span>`
+        : helped ? `<span class="chip flat">No real change → not helping</span>` : `<span class="chip flat">Not enough data</span>`;
+      return `<div class="card abl">
+        <h3>Without ${esc(ABLATE_NAME[it.m] || it.m)}</h3>${verd}
+        <div class="rows">${it.per.map(p => {
+          if (!isNum(p.delta)) return "";
+          const l = Math.min(pos(0), pos(p.delta)), w = Math.abs(pos(p.delta) - pos(0));
+          const st = p.delta < -band ? "bad" : p.delta > band ? "pass" : "flat";
+          return `<div class="row" style="grid-template-columns:52px 1fr 76px;padding:3px 0" tabindex="0" ${tipAttr(`Without ${ABLATE_NAME[it.m] || it.m}, ${p.h}-day`, [["change vs full GoldSent", pts(p.delta)]])}>
+            <div class="nm" style="grid-column:auto"><b style="font-size:13.5px">${p.h} day${p.h > 1 ? "s" : ""}</b></div>
+            <div class="trk2"><div class="band" style="left:${pos(-band)}%;width:${pos(band) - pos(-band)}%"></div><div class="mid" style="left:50%"></div><div class="b ${st}" style="left:${l}%;width:${w}%"></div></div>
+            <div class="val" style="font-size:13.5px">${pts(p.delta)}</div></div>`; }).join("")}</div>
+      </div>`; }).join("")}</div>
+    <p class="small">“pts” means percentage points: going from 50.0% to 50.4% right is +0.4 pts. The grey zone is the size of change luck alone can make.</p>
+  </section>`;
+}
+
+function importanceHTML(X){
+  const imp = X.d.importance.filter(r => r.target === X.t);
+  const model = imp.some(r => r.model === "goldsent") ? "goldsent" : imp[0].model;
+  const groups = uniq(imp.filter(r => r.model === model).map(r => r.group));
+  const rows = groups.map(g => {
+    const rs = imp.filter(r => r.model === model && r.group === g);
+    return {g, v: rs.reduce((s, r) => s + (r.brier_increase || 0), 0) / rs.length, sig: rs.some(r => isNum(r.pvalue_holm) && r.pvalue_holm < X.alpha)};
+  }).sort((a, b) => b.v - a.v);
+  const sig = rows.filter(r => r.sig).length;
+  const mx = Math.max(1e-4, ...rows.map(r => Math.abs(r.v))) * 1.15;
+  const pos = v => 50 + v / mx * 50;
+  return `<section id="help">
+    <div class="shead"><h2><span class="num-badge">${X.near.some(r => /direction/.test(r.claim)) ? 5 : 4}</span>Does each type of data actually help?</h2>
+    <p class="lead">We <strong>scrambled one type of data</strong> at a time and checked whether ${esc(mName(model))} got worse. A bar to the right means it got worse, so the model was using that data. ${sig ? `<strong>${sig}</strong> passed the strict check.` : "<strong>None</strong> of the changes passed the strict check."}</p></div>
+    <div class="card">${axisHTML(-mx, mx, v => v.toFixed(4))}<div class="rows">${rows.map(r => {
+      const l = Math.min(pos(0), pos(r.v)), w = Math.abs(pos(r.v) - pos(0));
+      return `<div class="row"><div class="nm"><b>${esc(GROUP_NAME[r.g] || r.g)}</b><span>${esc(r.g)}</span></div>
+        <div class="trk2"><div class="mid" style="left:50%"></div><div class="b ${r.sig ? "pass" : "flat"}" style="left:${l}%;width:${w}%"></div></div>
+        <div class="val" style="font-size:13px">${r.v >= 0 ? "+" : ""}${f4(r.v)}</div></div>`; }).join("")}</div>
+      <p class="small" style="margin-top:10px">Numbers are the change in Brier score (a measure of error where 0.25 = always saying 50/50), averaged over all time periods. Tiny numbers mean the data barely matters.</p></div>
+  </section>`;
+}
+
+function stableShell(X){
+  return `<section id="stable">
+    <div class="shead"><h2><span class="num-badge">${(X.near.some(r => /direction/.test(r.claim)) ? 5 : 4) + ((X.abl.length || X.d.importance.length) ? 1 : 0)}</span>Do we get the same result every time?</h2>
+    <p class="lead">Neural-network models start from a random point, so we trained each one <strong>${X.d.seeds || "several"} times</strong>. The dot is the average score; the line shows how far it moved between tries. Tree and simple models give the same answer every time, so they have no line.</p></div>
+    <div class="card" style="display:grid;gap:16px">
+      <div class="ctl"><span>Looking ahead</span><div class="tabs" id="stH">${X.horizons.map(h => `<button type="button" data-v="${h}" aria-pressed="${h === S.stH}">${h} day${h > 1 ? "s" : ""}</button>`).join("")}</div></div>
+      <div id="stableChart"></div>
+    </div>
+  </section>`;
+}
+function drawStable(){
+  const el = $("#stableChart"); if (!el) return;
+  const X = D();
+  const rows = X.d.repeats.filter(r => r.target === X.t && r.subset === "all" && r.horizon === S.stH && !isAbl(r.model) && isNum(r.bal_acc_mean))
+    .sort((a, b) => b.bal_acc_mean - a.bal_acc_mean);
+  if (!rows.length) { el.innerHTML = `<p class="empty">No repeat results for this choice.</p>`; return; }
+  const band = X.hw("all");
+  const lo = r => r.bal_acc_mean - 2 * (r.bal_acc_sd || 0), hi = r => r.bal_acc_mean + 2 * (r.bal_acc_sd || 0);
+  const Dm = Math.max(0.02, band * 1.25, ...rows.flatMap(r => [Math.abs(lo(r) - 0.5), Math.abs(hi(r) - 0.5)]).map(v => v * 1.1));
+  const pos = v => Math.max(0, Math.min(100, 50 + (v - 0.5) / Dm * 50));
+  el.innerHTML = axisHTML(0.5 - Dm, 0.5 + Dm, v => pct(v, 0)) + `<div class="rows">${rows.map(r => {
+    const st = (lo(r) > 0.5 + band) ? "pass" : "flat";
+    return `<div class="row ${r.model === "goldsent" ? "gs" : ""}" tabindex="0" ${tipAttr(mName(r.model), [["average right", pct(r.bal_acc_mean)], ["spread (±1 sd)", isNum(r.bal_acc_sd) ? `±${(r.bal_acc_sd * 100).toFixed(1)} pts` : "–"], ["tries", r.runs ?? X.d.seeds ?? "–"]])}>
+      <div class="nm"><b>${r.model === "goldsent" ? "★ " : ""}${esc(mName(r.model))}</b><span>${esc(r.model)}</span></div>
+      <div class="trk2"><div class="band" style="left:${pos(0.5 - band)}%;width:${pos(0.5 + band) - pos(0.5 - band)}%"></div><div class="mid" style="left:50%"></div>
+        ${r.bal_acc_sd ? `<div class="rng ${st}" style="left:${pos(lo(r))}%;width:${pos(hi(r)) - pos(lo(r))}%"></div>` : ""}<div class="dot ${st}" style="left:${pos(r.bal_acc_mean)}%"></div></div>
+      <div class="val">${pct(r.bal_acc_mean)}</div></div>`; }).join("")}</div>
+    <p class="small" style="margin-top:10px">Lines show the average ± 2 standard deviations. Every model stays around the 50% line, so the result is the same no matter which try you look at.</p>`;
+  if (rows.some(r => lo(r) > 0.5 + band)) el.lastElementChild.textContent = "Lines show the average ± 2 standard deviations. Green models stay above the luck zone in every try.";
+}
+
+function wordsHTML(){
+  const W = [
+    ["Score / “% right”", "How often the Up/Down guess was correct, counted fairly for up days and down days (balanced accuracy). A coin gets 50%."],
+    ["Coin-flip level", "A score so close to 50% that it could come from guessing."],
+    ["Luck zone (grey)", "The range a pure guesser lands in 95 times out of 100. Smaller with more test days, wider with fewer."],
+    ["Strict check", "Because we ran many tests, some look good by luck. The Holm correction raises the bar so lucky results don't count."],
+    ["p-value / chance it's luck", "If the model were only guessing, how often would a score this good happen? 0.01 means 1 in 100. It must be below 0.05 after the strict check."],
+    ["1, 3, 7 days ahead", "How far into the future the model guesses: tomorrow, in 3 trading days, or in 7."],
+    ["Festival days", "Days around Diwali, Akshaya Tritiya, Dhanteras and wedding season, when Indians buy more gold."],
+    ["Wild-swing days", "Days when the gold price was moving a lot (high volatility)."],
+    ["MCX gold", "Gold futures traded in India on the Multi Commodity Exchange, priced in rupees."],
+    ["Attention layer", "A part of GoldSent that decides which data to focus on each day."],
+    ["Training many times (seeds)", "Running the same model again from a different random start, to see if the result holds."],
+    ["Test days", "Days the model never saw while learning. Scores come only from these."],
+  ];
+  return `<section id="words"><div class="shead"><h2>Words explained</h2><p class="lead">The terms on this page, in plain language.</p></div>
+    <div class="gloss">${W.map(w => `<div class="card"><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join("")}</div></section>`;
 }
 
 function table(cols, rows, rowClass = () => ""){
@@ -303,181 +654,62 @@ function table(cols, rows, rowClass = () => ""){
   <tbody>${rows.map(r => `<tr class="${rowClass(r)}">${cols.map(c => `<td class="${c.n ? "n" : ""}${c.wrap ? " wrap" : ""}">${c.f ? c.f(r[c.k], r) : esc(r[c.k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
-function secVerdict(X){
-  const d = X.d, all = X.metrics.filter(r => r.subset === "all");
-  const dirRows = all.filter(r => r.model !== "naive_majority" && isNum(r.balanced_accuracy));
-  const facts = [];
-  if (dirRows.length) {
-    const lo = Math.min(...dirRows.map(r => r.balanced_accuracy)), hi = Math.max(...dirRows.map(r => r.balanced_accuracy));
-    const dirHeld = X.held.filter(r => /direction/.test(r.claim)).length;
-    facts.push([dirHeld ? `Direction: ${dirHeld} result${dirHeld > 1 ? "s" : ""} hold` : "Direction: chance level",
-      `Balanced accuracy on all test days runs from ${pct(lo)} to ${pct(hi)} across models and horizons. 50% is a coin flip.`]);
-  }
-  const br = all.filter(r => isNum(r.brier) && r.model !== "naive_prev");
-  if (br.length) {
-    const brHeld = X.held.filter(r => /Brier/.test(r.claim)).length;
-    facts.push([brHeld ? `Probabilities: ${brHeld} gain${brHeld > 1 ? "s" : ""} hold` : "Probabilities: no gain over price_only",
-      `Brier scores sit between ${f3(Math.min(...br.map(r => r.brier)))} and ${f3(Math.max(...br.map(r => r.brier)))}. Always saying 50/50 scores 0.250.`]);
-  }
-  const imp = d.importance.filter(r => r.target === X.t);
-  if (imp.length) {
-    const sig = imp.filter(r => isNum(r.pvalue_holm) && r.pvalue_holm < X.alpha).length;
-    const mx = Math.max(...imp.map(r => r.brier_increase ?? 0));
-    facts.push([sig ? `Features: ${sig} group${sig > 1 ? "s" : ""} clearly used` : "Features: no clear use",
-      `Shuffling a feature group raises the Brier score by at most ${f4(mx)}. ${sig ? `${sig} change${sig > 1 ? "s" : ""} survive correction.` : "None of those changes survive correction."}`]);
-  }
-  const att = d.attention.filter(r => r.target === X.t && isNum(r.entropy));
-  if (att.length) {
-    const e = att.reduce((s, r) => s + r.entropy, 0) / att.length;
-    facts.push([e > 0.85 ? "Attention: nearly even" : e > 0.6 ? "Attention: somewhat focused" : "Attention: focused",
-      `Mean attention entropy is ${e.toFixed(2)} on a 0 to 1 scale, where 1 means every feature group gets the same weight.`]);
-  }
-  const heldCols = [{h:"claim",k:"claim"},{h:"horizon",k:"horizon",n:1},{h:"model",k:"model"},{h:"subset",k:"subset"},
-    {h:"estimate",k:"estimate",n:1,f:f3},{h:"p raw",k:"p_raw",n:1,f:pfmt},{h:"p Holm",k:"p_holm",n:1,f:pfmt}];
-  const exp = X.family ? Math.round(X.family * X.alpha) : null;
-  return `<section id="verdict">
-    <div class="verdict ${X.held.length ? "good" : ""}">
-      <div class="eyebrow">Verdict</div>
-      <div class="big">${X.held.length ? `${X.held.length} claim${X.held.length > 1 ? "s" : ""} survive${X.held.length > 1 ? "" : "s"} correction.` : "No claim survives correction."}</div>
-      <p class="prose">Every model was tested on two questions: do its up/down calls beat chance, and are its probabilities better than the price-only model? All of those tests went into one family and were corrected together with Holm's method. ${X.held.length ? "The claims in the table below passed. Nothing else did." : "Nothing passed."}</p>
-      ${X.held.length ? `<div class="tablewrap">${table(heldCols, X.held)}</div>` : ""}
-      ${facts.length ? `<div class="facts">${facts.map(f => `<div class="fact"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("")}</div>` : ""}
-    </div>
-    ${X.near.length ? `<div class="head"><h3>Results that looked significant before correction</h3>
-      <p class="caption">${X.near.length} test${X.near.length > 1 ? "s" : ""} had a raw p-value under ${X.alpha}${exp ? `. With ${X.family} tests at a ${Math.round(X.alpha*100)}% threshold, about ${exp} would come up by luck alone` : ""}. After Holm correction the smallest adjusted p-value is ${pfmt(Math.min(...X.near.map(r => r.p_holm)))}, so treat these as likely chance.${X.near.some(r => r.subset === "festival") ? ` Festival-subset results rest on only ${X.nOf("festival")} days.` : ""}</p></div>
-      <div class="tablewrap">${table(heldCols, X.near)}</div>` : ""}
-  </section>`;
-}
-
-function segBtns(id, opts, cur){
-  return `<div class="seg" role="group" id="${id}">${opts.map(o => `<button type="button" data-v="${esc(o[0])}" aria-pressed="${o[0] === cur}">${esc(o[1])}</button>`).join("")}</div>`;
-}
-function hLegend(X){
-  return X.horizons.map(h => `<span><i style="width:10px;height:10px;border-radius:50%;background:${X.hcol(h)}"></i>${h}-day</span>`).join("");
-}
-
-function secAccuracy(X){
-  const subs = ["all", "high_vol", "festival"].filter(s => X.subsets.includes(s));
-  if (!subs.includes(S.accSubset)) S.accSubset = subs[0];
-  return `<section id="accuracy">
-    <div class="head prose"><div class="eyebrow">Direction forecasts</div><h2>Balanced accuracy by model and horizon</h2>
-    <p class="caption">Each dot is one model's share of correct up/down calls, averaged over up days and down days, so always guessing the common direction scores exactly 50%. The <strong>shaded band</strong> is roughly where a coin flip lands 95% of the time with this many days. A dot inside the band can't be told apart from guessing. A ring marks a raw p-value under ${X.alpha}; hover for details.</p></div>
-    <div class="controls"><span class="ctl-label">Test days</span>${segBtns("accSeg", subs.map(s => [s, `${SUBSET_NAME[s] || s} (${X.nOf(s).toLocaleString()})`]), S.accSubset)}</div>
-    <div class="card"><div class="legend">${hLegend(X)}<span><i style="width:16px;height:10px;background:var(--chance)"></i>Coin-flip range</span><span><i style="width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)"></i>Raw p &lt; ${X.alpha}</span></div><div class="chart" id="accChart"></div></div>
-    <p class="note">The band treats each day as independent. The 3 and 7 day labels overlap from one day to the next, so the true chance range at those horizons is wider than drawn. The significance tests do correct for this overlap.</p>
-  </section>`;
-}
-
-function secSpread(X){
-  const subs = uniq(X.d.repeats.filter(r => r.target === X.t).map(r => r.subset));
-  if (!subs.includes(S.mccSubset)) S.mccSubset = subs[0];
-  return `<section id="stability">
-    <div class="head prose"><div class="eyebrow">Run-to-run spread</div><h2>Do the rankings hold when training is repeated?</h2>
-    <p class="caption">Every model was trained ${X.d.seeds || "several"} times with different random seeds. Each line runs from the lowest to the highest Matthews correlation (MCC) across those runs, and the dot is the average. MCC is 0 for guessing, 1 for perfect calls and negative for worse than guessing. <strong>When a line crosses zero, that model's ranking isn't reliable.</strong></p></div>
-    <div class="controls"><span class="ctl-label">Test days</span>${segBtns("mccSeg", subs.map(s => [s, SUBSET_NAME[s] || s]), S.mccSubset)}</div>
-    <div class="card"><div class="legend">${hLegend(X)}</div><div class="chart" id="mccChart"></div></div>
-    <p class="note">Models with no randomness in training (the tree model and the naive baselines) give the same number every time, so their line shrinks to a dot.</p>
-  </section>`;
-}
-
-function secBrier(X){
-  const all = X.metrics.filter(r => r.subset === "all");
-  const dm = X.d.dm.filter(r => r.target === X.t && r.reference === "price_only");
-  const rows = X.models.map(m => {
-    const o = {model: m};
-    for (const h of X.horizons) {
-      const mr = all.find(r => r.model === m && r.horizon === h) || {};
-      const dr = dm.find(r => r.model === m && r.horizon === h) || {};
-      o["b" + h] = mr.brier; o["s" + h] = dr.dm_stat; o["p" + h] = dr.dm_pvalue;
-    }
-    return o;
-  });
-  const cols = [{h: "model", k: "model"}];
-  for (const h of X.horizons) cols.push({h: `${h}d Brier`, k: "b" + h, n: 1, f: f3}, {h: `${h}d DM stat`, k: "s" + h, n: 1, f: f3},
-    {h: `${h}d p`, k: "p" + h, n: 1, f: (v, r) => r.model === "price_only" ? "ref" : pfmt(v)});
-  return `<section id="brier">
-    <div class="head prose"><div class="eyebrow">Probability quality</div><h2>Brier score against the price-only model</h2>
-    <p class="caption">The Brier score measures how good the predicted probabilities are. Lower is better, and 0.250 is what always saying 50/50 gets you. The Diebold-Mariano (DM) test compares each model with price_only day by day: a <strong>negative statistic means lower loss than price_only</strong>, a positive one means higher. p-values here are two-sided and raw; the verdict above uses the corrected ones.</p></div>
-    <div class="tablewrap">${table(cols, rows, r => r.model === "goldsent" ? "gs" : "")}</div>
-    ${X.models.includes("naive_prev") ? `<p class="note">naive_prev scores about 0.5 because it gives hard 0 or 1 predictions, so every wrong call costs the full penalty.</p>` : ""}
-  </section>`;
-}
-
-function secImportance(X){
-  const imp = X.d.importance.filter(r => r.target === X.t);
-  const ms = uniq(imp.map(r => r.model));
-  if (!ms.includes(S.permModel)) S.permModel = ms.includes("goldsent") ? "goldsent" : ms[0];
-  return `<section id="importance">
-    <div class="head prose"><div class="eyebrow">Permutation importance</div><h2>Which feature groups do the models actually use?</h2>
-    <p class="caption">For each feature group, the test-day values were shuffled and the Brier score measured again, without retraining. If a model relies on a group, shuffling it should make the score worse (a bar to the right). A ring marks a raw p-value under ${X.alpha}; a filled star would mark a group that survives Holm correction across this whole table.</p></div>
-    ${ms.length > 1 ? `<div class="controls"><span class="ctl-label">Model</span>${segBtns("permSeg", ms.map(m => [m, m]), S.permModel)}</div>` : ""}
-    <div class="card"><div class="legend"><span><i style="width:12px;height:10px;border-radius:2px;background:var(--pos)"></i>Error rises when shuffled</span><span><i style="width:12px;height:10px;border-radius:2px;background:var(--base)"></i>Error falls or stays flat</span><span><i style="width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)"></i>Raw p &lt; ${X.alpha}</span><span>★ Survives Holm</span></div>
-    <div class="panels" id="permChart"></div></div>
-    <p class="note">For scale, the whole Brier score is about 0.250. All panels share one x-axis so bars can be compared across horizons.</p>
-  </section>`;
-}
-
-const NON_GROUP = new Set(["target", "horizon", "model", "entropy", "most_often_top"]);
-function secAttention(X){
-  const att = X.d.attention.filter(r => r.target === X.t);
-  const ms = uniq(att.map(r => r.model));
-  if (!ms.includes(S.attnModel)) S.attnModel = ms.includes("goldsent") ? "goldsent" : ms[0];
-  const rows = att.filter(r => r.model === S.attnModel).sort(by("horizon"));
-  const groups = Object.keys(att[0] || {}).filter(k => !NON_GROUP.has(k));
-  const even = groups.length ? 1 / groups.length : null;
-  const cols = [{h: "horizon", k: "horizon", n: 1}, ...groups.map(g => ({h: g, k: g, n: 1, f: f3})), {h: "entropy", k: "entropy", n: 1, f: f3}, {h: "most often top", k: "most_often_top"}];
-  return `<section id="attention">
-    <div class="head prose"><div class="eyebrow">Attention weights</div><h2>Where ${esc(S.attnModel)} looks</h2>
-    <p class="caption">The attention layer gives each of the ${groups.length} feature groups a weight every day. The dashed line at ${even ? even.toFixed(3) : "–"} is a perfectly even split. Attention shows where the model looks, not whether that helps: permutation importance above measures use.</p></div>
-    ${ms.length > 1 ? `<div class="controls"><span class="ctl-label">Model</span>${segBtns("attnSeg", ms.map(m => [m, m]), S.attnModel)}</div>` : ""}
-    <div class="tiles">${rows.map(r => `<div class="tile card"><div class="k">${r.horizon}-day horizon</div><div class="v">${f3(r.entropy)}</div><div class="k">entropy · top group most days: <b>${esc(r.most_often_top ?? "–")}</b></div></div>`).join("")}</div>
-    <div class="card"><div class="legend">${hLegend(X)}<span><i style="width:16px;border-top:2px dashed var(--ink-3)"></i>Even split</span></div><div class="chart" id="attnChart"></div></div>
-    <details><summary>Attention weights as a table</summary><div class="tablewrap" style="margin-top:10px">${table(cols, rows)}</div></details>
-  </section>`;
-}
-
-function secModels(X){
-  const cols = [{h: "model", k: "model"}, {h: "architecture", k: "architecture"},
-    {h: "feature groups", k: "groups", wrap: 1, f: v => String(v || "").split(",").map(g => `<span class="chip">${esc(g.trim())}</span>`).join("")},
-    {h: "research question", k: "question"}];
-  return `<section id="models">
-    <div class="head prose"><div class="eyebrow">Models compared</div><h2>The ${X.d.models.length} models</h2>
-    <p class="caption">Models add feature groups step by step so each research question has a matched comparison.${X.d.skipped.length ? ` Skipped because their data was missing: <strong>${esc(X.d.skipped.join(", "))}</strong>.` : ""}</p></div>
-    <div class="tablewrap">${table(cols, X.d.models, r => r.model === "goldsent" ? "gs" : "")}</div>
-  </section>`;
-}
-
-function secTables(X){
+function moreHTML(X){
+  const d = X.d;
   if (!X.horizons.includes(S.tH)) S.tH = X.horizons[0];
   if (!X.subsets.includes(S.tS)) S.tS = X.subsets[0];
-  return `<section id="tables">
-    <div class="head prose"><div class="eyebrow">All numbers</div><h2>Full results table</h2>
-    <p class="caption">Headline numbers from the first seed for every model. Click a column to sort. The PT p-value is a one-sided test of "beats chance on direction" that allows for overlapping labels, shown raw, before Holm correction.</p></div>
-    <div class="controls">
-      <label class="ctl-label" for="tH">Horizon</label><select id="tH">${X.horizons.map(h => `<option value="${h}" ${h === S.tH ? "selected" : ""}>${h} day${h > 1 ? "s" : ""}</option>`).join("")}</select>
-      <label class="ctl-label" for="tS">Test days</label><select id="tS">${X.subsets.map(s => `<option value="${esc(s)}" ${s === S.tS ? "selected" : ""}>${esc(SUBSET_NAME[s] || s)}</option>`).join("")}</select>
-    </div>
-    <div class="tablewrap" id="fullTable"></div>
+  const all = X.metrics.filter(r => r.subset === "all");
+  const dm = d.dm.filter(r => r.target === X.t && r.reference === "price_only");
+  const models = uniq(all.map(r => r.model));
+  const brows = models.map(m => { const o = {model: m};
+    for (const h of X.horizons) { const mr = all.find(r => r.model === m && r.horizon === h) || {}, dr = dm.find(r => r.model === m && r.horizon === h) || {};
+      o["b" + h] = mr.brier; o["p" + h] = dr.dm_pvalue; o["s" + h] = dr.dm_stat; }
+    return o; });
+  const bcols = [{h: "model", k: "model"}];
+  for (const h of X.horizons) bcols.push({h: `${h}d Brier`, k: "b" + h, n: 1, f: f3}, {h: `${h}d DM stat`, k: "s" + h, n: 1, f: f3}, {h: `${h}d p`, k: "p" + h, n: 1, f: (v, r) => r.model === "price_only" ? "ref" : pfmt(v)});
+  const vcols = [{h:"claim",k:"claim"},{h:"horizon",k:"horizon",n:1},{h:"model",k:"model"},{h:"subset",k:"subset"},{h:"estimate",k:"estimate",n:1,f:f3},{h:"p raw",k:"p_raw",n:1,f:pfmt},{h:"p Holm",k:"p_holm",n:1,f:pfmt}];
+  const att = d.attention.filter(r => r.target === X.t);
+  const NON = new Set(["target", "horizon", "model", "entropy", "most_often_top"]);
+  const ag = Object.keys(att[0] || {}).filter(k => !NON.has(k));
+  const imp = d.importance.filter(r => r.target === X.t);
+  const files = d.files.map(f => `<a href="/files/${encodeURIComponent(d.name)}/${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join("");
+  const gs = r => r.model === "goldsent" ? "gs" : "";
+  return `<section id="more">
+    <div class="shead"><h2>For researchers: all the numbers</h2><p class="lead">The full tables behind this page. Click a heading to open it.</p></div>
+    <details class="more"><summary>Full results table (accuracy, MCC, Brier, p-values)</summary><div class="in">
+      <div class="controls">
+        <div class="ctl"><span>Horizon</span><select id="tH">${X.horizons.map(h => `<option value="${h}" ${h === S.tH ? "selected" : ""}>${h} day${h > 1 ? "s" : ""}</option>`).join("")}</select></div>
+        <div class="ctl"><span>Days</span><select id="tS">${X.subsets.map(s => `<option value="${esc(s)}" ${s === S.tS ? "selected" : ""}>${esc(SUBSET_NAME[s] || s)}</option>`).join("")}</select></div>
+      </div>
+      <p class="small">First seed. Click a column to sort. PT p is the one-sided, overlap-robust test of “beats chance”, raw (before Holm).</p>
+      <div class="tablewrap" id="fullTable"></div></div></details>
+    ${d.verdict.length ? `<details class="more"><summary>Every test in the strict check (${d.verdict.length})</summary><div class="in">
+      <p class="small">All tests corrected together with Holm at ${Math.round(X.alpha * 100)}%. Sorted by raw p-value.</p>
+      <div class="tablewrap">${table(vcols, [...d.verdict].sort(by("p_raw")), r => r.holds ? "gs" : "")}</div></div></details>` : ""}
+    ${dm.length || all.some(r => isNum(r.brier)) ? `<details class="more"><summary>Probability quality: Brier score vs the prices-only model</summary><div class="in">
+      <p class="small">Lower Brier is better; 0.250 = always saying 50/50. Diebold-Mariano: a negative statistic means lower loss than price_only. p two-sided, raw.</p>
+      <div class="tablewrap">${table(bcols, brows, gs)}</div></div></details>` : ""}
+    ${imp.length ? `<details class="more"><summary>Permutation importance (scramble one data group)</summary><div class="in">
+      <div class="tablewrap">${table([{h:"model",k:"model"},{h:"horizon",k:"horizon",n:1},{h:"group",k:"group"},{h:"Brier increase",k:"brier_increase",n:1,f:f4},{h:"p raw",k:"pvalue",n:1,f:pfmt},{h:"p Holm",k:"pvalue_holm",n:1,f:pfmt}], imp, gs)}</div></div></details>` : ""}
+    ${att.length ? `<details class="more"><summary>Attention weights (where the attention layer looks)</summary><div class="in">
+      <p class="small">Average weight per data group. Even split = ${ag.length ? (1 / ag.length).toFixed(3) : "–"}. Entropy 1 = perfectly even.</p>
+      <div class="tablewrap">${table([{h:"model",k:"model"},{h:"horizon",k:"horizon",n:1}, ...ag.map(g => ({h: g, k: g, n: 1, f: f3})), {h:"entropy",k:"entropy",n:1,f:f3},{h:"top most days",k:"most_often_top"}], att, gs)}</div></div></details>` : ""}
+    ${d.models.length ? `<details class="more"><summary>Model list and the data each one uses</summary><div class="in">
+      <div class="tablewrap">${table([{h:"model",k:"model"},{h:"plain name",k:"model",f:v => esc(mName(v))},{h:"type",k:"architecture"},{h:"data groups",k:"groups",wrap:1},{h:"question",k:"question"}], d.models, gs)}</div></div></details>` : ""}
+    ${d.report_md || files ? `<details class="more"><summary>Report and data files</summary><div class="in">
+      <p class="small">Everything on this page comes from <code>${esc(S.runsDir)}/${esc(d.name)}</code>.</p>
+      <div class="files">${files}</div>${d.report_md ? `<div class="md">${md(d.report_md)}</div>` : ""}</div></details>` : ""}
   </section>`;
 }
 function fullTable(){
+  const el = $("#fullTable"); if (!el) return;
   const X = D();
   const rows = X.metrics.filter(r => r.horizon === S.tH && r.subset === S.tS)
     .sort((a, b) => { const x = a[S.sortK], y = b[S.sortK]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * S.sortDir; });
-  const want = [["model","model"],["n","n"],["balanced_accuracy","bal. acc."],["mcc","MCC"],["f1","F1"],["brier","Brier"],["pt_hac_stat","PT stat"],["pt_hac_pvalue","PT p"]];
+  const want = [["model","model"],["n","days"],["balanced_accuracy","% right"],["mcc","MCC"],["f1","F1"],["brier","Brier"],["pt_hac_stat","PT stat"],["pt_hac_pvalue","PT p"]];
   const cols = want.filter(([k]) => rows.some(r => k in r)).map(([k, h]) => ({h, k, sort: 1, n: k !== "model",
-    f: k === "model" ? v => esc(v) : k === "n" ? v => esc(v) : k === "pt_hac_pvalue" ? pfmt : k === "balanced_accuracy" ? v => pct(v) : f3}));
-  $("#fullTable").innerHTML = table(cols, rows, r => r.model === "goldsent" ? "gs" : "");
-}
-
-function secReport(X){
-  const files = X.d.files.map(f => `<a href="/files/${encodeURIComponent(X.d.name)}/${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join("");
-  return `<section id="report">
-    <div class="head prose"><div class="eyebrow">Source files</div><h2>Full report and data files</h2>
-    <p class="caption">Everything on this page comes from these files in <span class="mono">${esc(S.runsDir)}/${esc(X.d.name)}</span>.</p></div>
-    <div class="files">${files}</div>
-    <details><summary>Show report.md</summary><div class="md">${md(X.d.report_md)}</div></details>
-  </section>`;
+    f: k === "model" || k === "n" ? v => esc(v) : k === "pt_hac_pvalue" ? pfmt : k === "balanced_accuracy" ? v => pct(v) : f3}));
+  el.innerHTML = table(cols, rows, r => r.model === "goldsent" ? "gs" : "");
 }
 function md(text){
   const out = [], lines = text.split("\n"); let tbl = [];
@@ -496,130 +728,14 @@ function md(text){
   flush(); return out.join("\n");
 }
 
-function secGlossary(){
-  return `<section id="glossary"><div class="head prose"><div class="eyebrow">Glossary</div><h2>Terms used on this page</h2></div>
-  <dl class="gloss prose">
-    <dt>Walk-forward evaluation</dt><dd>Train on the past, test on the next block of days, then grow the window and repeat. Settings and early stopping use only a validation block inside each training window, never the test days.</dd>
-    <dt>Balanced accuracy</dt><dd>The average of the hit rate on up days and on down days. Always guessing one direction gives exactly 50%.</dd>
-    <dt>MCC</dt><dd>Matthews correlation between predicted and actual direction. 0 means no relationship, 1 perfect, negative worse than chance.</dd>
-    <dt>Brier score</dt><dd>Mean squared error of the predicted probability of an up move. 0.25 equals always predicting 50%.</dd>
-    <dt>Holm correction</dt><dd>Adjusts p-values when many tests are run, so the chance of any false discovery across the whole family stays under the threshold.</dd>
-    <dt>Newey-West / HAC</dt><dd>Standard errors that allow for overlap between consecutive 3 and 7 day labels, so overlapping days are not counted as independent evidence.</dd>
-    <dt>Pesaran-Timmermann (PT)</dt><dd>Tests whether predicted directions match actual directions more often than chance.</dd>
-    <dt>Diebold-Mariano (DM)</dt><dd>Compares two models' forecast losses day by day to see if one is reliably lower.</dd>
-    <dt>Permutation importance</dt><dd>How much worse the forecasts get when one feature group is shuffled. Measures whether a model uses that group.</dd>
-    <dt>Festival subset</dt><dd>Test days around Indian festivals when physical gold demand is high. Few days, so results are noisy.</dd>
-    <dt>High volatility subset</dt><dd>Test days in high-volatility periods.</dd>
-    <dt>Attention entropy</dt><dd>How evenly attention is spread, from 0 to 1. 1 means equal weight on all groups, 0 means all weight on one.</dd>
-  </dl></section>`;
-}
-
-// ---------------------------------------------------------------- charts
-function dotChart(el, X, rows, opts){
-  // rows: [{model, h, x, lo, hi, tip, ring}] ; opts: {domain, ref, band, fmt}
-  const W = widthOf(el), names = X.models.filter(m => rows.some(r => r.model === m));
-  if (!names.length) { el.innerHTML = `<p class="empty">No data for this selection.</p>`; return; }
-  const L = labelW(names, W), R = 16, top = 26, rowH = 30, H = top + names.length * rowH + 8;
-  let [lo, hi] = opts.domain;
-  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-  const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
-  const k = X.horizons.length, off = i => (i - (k - 1) / 2) * Math.min(7, 18 / Math.max(1, k - 1));
-  let s = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(opts.aria)}">`;
-  if (opts.band) s += `<rect x="${x(opts.band[0])}" y="${top - 6}" width="${x(opts.band[1]) - x(opts.band[0])}" height="${H - top}" fill="var(--chance)"/>`;
-  for (const t of ticks(lo, hi, W < 520 ? 4 : 7)) s += `<line x1="${x(t)}" x2="${x(t)}" y1="${top - 6}" y2="${H - 2}" stroke="var(--rule)"/><text class="num" x="${x(t)}" y="${top - 12}" text-anchor="middle">${opts.fmt(t)}</text>`;
-  s += `<line x1="${x(opts.ref)}" x2="${x(opts.ref)}" y1="${top - 6}" y2="${H - 2}" stroke="var(--axis)" stroke-width="1.5"/>`;
-  names.forEach((m, i) => {
-    const y = top + i * rowH + rowH / 2;
-    if (i % 2 === 0) s += `<rect x="0" y="${y - rowH / 2}" width="${W}" height="${rowH}" fill="var(--wash)" opacity=".45"/>`;
-    s += `<text class="lbl${m === "goldsent" ? " gs" : ""}" x="${L - 10}" y="${y + 4}" text-anchor="end">${esc(m)}</text>`;
-    X.horizons.forEach((h, j) => {
-      const r = rows.find(q => q.model === m && q.h === h); if (!r || !isNum(r.x)) return;
-      const yy = y + off(j), c = X.hcol(h);
-      if (isNum(r.lo) && isNum(r.hi)) s += `<line x1="${x(r.lo)}" x2="${Math.max(x(r.hi), x(r.lo) + 0.5)}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
-      if (r.ring) s += `<circle cx="${x(r.x)}" cy="${yy}" r="7.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
-      s += `<circle cx="${x(r.x)}" cy="${yy}" r="4.5" fill="${c}" stroke="var(--surface)" stroke-width="1.5"/>`;
-      s += `<circle class="hit" cx="${x(r.x)}" cy="${yy}" r="11" tabindex="0" ${r.tip}/>`;
-    });
-  });
-  el.innerHTML = s + "</svg>";
-}
-
-function drawAcc(){
-  const X = D(), el = $("#accChart"); if (!el) return;
-  const rows = X.metrics.filter(r => r.subset === S.accSubset && isNum(r.balanced_accuracy)).map(r => ({
-    model: r.model, h: r.horizon, x: r.balanced_accuracy, ring: isNum(r.pt_hac_pvalue) && r.pt_hac_pvalue < X.alpha,
-    tip: tipAttr(`${r.model} · ${r.horizon}-day`, [["balanced accuracy", pct(r.balanced_accuracy)], ["MCC", f3(r.mcc)], ["Brier", f3(r.brier)], ["PT p (raw)", pfmt(r.pt_hac_pvalue)], ["test days", r.n]])}));
-  const n = X.nOf(S.accSubset), hw = n ? 1.96 * 0.5 / Math.sqrt(n) : 0;
-  const vals = rows.map(r => r.x).concat([0.5 - hw, 0.5 + hw]);
-  dotChart(el, X, rows, {domain: [Math.min(...vals), Math.max(...vals)], ref: 0.5, band: [0.5 - hw, 0.5 + hw], fmt: v => pct(v, 0), aria: "Balanced accuracy by model"});
-}
-function drawMcc(){
-  const X = D(), el = $("#mccChart"); if (!el) return;
-  const rows = X.d.repeats.filter(r => r.target === X.t && r.subset === S.mccSubset).map(r => ({
-    model: r.model, h: r.horizon, x: r.mcc_mean, lo: r.mcc_min, hi: r.mcc_max, ring: false,
-    tip: tipAttr(`${r.model} · ${r.horizon}-day`, [["MCC mean", f3(r.mcc_mean)], ["MCC range", `${f3(r.mcc_min)} to ${f3(r.mcc_max)}`], ["MCC sd", f3(r.mcc_sd)], ["bal. acc. mean", pct(r.bal_acc_mean)], ["Brier mean", f3(r.brier_mean)]])}));
-  const vals = rows.flatMap(r => [r.lo, r.hi, r.x]).filter(isNum).concat([0]);
-  dotChart(el, X, rows, {domain: [Math.min(...vals), Math.max(...vals)], ref: 0, fmt: v => v.toFixed(2), aria: "MCC range across seeds"});
-}
-function drawPerm(){
-  const X = D(), el = $("#permChart"); if (!el) return;
-  const imp = X.d.importance.filter(r => r.target === X.t && r.model === S.permModel);
-  const mx = Math.max(1e-4, ...imp.map(r => Math.abs(r.brier_increase || 0))) * 1.15;
-  el.innerHTML = X.horizons.map(h => `<div class="chart" data-h="${h}"></div>`).join("");
-  for (const h of X.horizons) {
-    const box = el.querySelector(`[data-h="${h}"]`), rows = imp.filter(r => r.horizon === h).sort((a, b) => (b.brier_increase ?? 0) - (a.brier_increase ?? 0));
-    if (!rows.length) { box.innerHTML = ""; continue; }
-    const W = widthOf(box), L = labelW(rows.map(r => r.group), Math.min(W, 400)), R = 56, top = 34, rowH = 24, H = top + rows.length * rowH + 6;
-    const x = v => L + (v + mx) / (2 * mx) * (W - L - R);
-    let s = `<svg width="${W}" height="${H}" role="img" aria-label="Permutation importance ${h}-day"><text class="ptitle" x="0" y="14">${h}-day horizon</text>`;
-    s += `<line x1="${x(0)}" x2="${x(0)}" y1="${top - 8}" y2="${H}" stroke="var(--axis)" stroke-width="1.5"/>`;
-    for (const t of [-mx / 1.15, mx / 1.15]) s += `<text class="num" x="${x(t)}" y="${top - 10}" text-anchor="middle">${t > 0 ? "+" : ""}${t.toFixed(4)}</text>`;
-    rows.forEach((r, i) => {
-      const y = top + i * rowH, v = r.brier_increase ?? 0, x0 = Math.min(x(0), x(v)), w = Math.max(1.5, Math.abs(x(v) - x(0)));
-      const sig = isNum(r.pvalue_holm) && r.pvalue_holm < X.alpha, ring = isNum(r.pvalue) && r.pvalue < X.alpha;
-      s += `<text class="lbl" x="${L - 8}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(r.group)}</text>`;
-      s += `<rect x="${x0}" y="${y + 6}" width="${w}" height="${rowH - 12}" rx="2" fill="${v > 0 ? "var(--pos)" : "var(--base)"}"/>`;
-      const ex = v >= 0 ? x(v) : x(v);
-      if (ring) s += `<circle cx="${ex}" cy="${y + rowH / 2}" r="6.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
-      s += `<text class="num" x="${v >= 0 ? x(v) + 8 + (ring ? 6 : 0) : x(0) + 6}" y="${y + rowH / 2 + 4}">${sig ? "★ " : ""}${f4(v)}</text>`;
-      s += `<rect class="hit" x="0" y="${y}" width="${W}" height="${rowH}" tabindex="0" ${tipAttr(`${r.group} · ${S.permModel} · ${h}-day`, [["Brier increase", f4(v)], ["p (raw)", pfmt(r.pvalue)], ["p (Holm)", pfmt(r.pvalue_holm)], ["test days", r.n]])}/>`;
-    });
-    box.innerHTML = s + "</svg>";
-  }
-}
-function drawAttn(){
-  const X = D(), el = $("#attnChart"); if (!el) return;
-  const att = X.d.attention.filter(r => r.target === X.t && r.model === S.attnModel);
-  const groups = Object.keys(att[0] || {}).filter(k => !NON_GROUP.has(k));
-  if (!groups.length) { el.innerHTML = ""; return; }
-  const even = 1 / groups.length, mx = Math.max(even, ...att.flatMap(r => groups.map(g => r[g] || 0))) * 1.12;
-  const W = widthOf(el), L = labelW(groups, W), R = 50, top = 26, k = att.length, bh = 7, gap = 2, rowH = Math.max(26, k * (bh + gap) + 10), H = top + groups.length * rowH + 4;
-  const x = v => L + v / mx * (W - L - R);
-  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Attention weights by group">`;
-  for (const t of ticks(0, mx, W < 520 ? 3 : 6)) s += `<line x1="${x(t)}" x2="${x(t)}" y1="${top - 6}" y2="${H}" stroke="var(--rule)"/><text class="num" x="${x(t)}" y="${top - 12}" text-anchor="middle">${t.toFixed(2)}</text>`;
-  groups.forEach((g, i) => {
-    const y = top + i * rowH;
-    s += `<text class="lbl" x="${L - 8}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(g)}</text>`;
-    att.sort(by("horizon")).forEach((r, j) => {
-      const yy = y + (rowH - k * (bh + gap)) / 2 + j * (bh + gap), v = r[g] || 0;
-      s += `<rect x="${x(0)}" y="${yy}" width="${Math.max(1, x(v) - x(0))}" height="${bh}" rx="2" fill="${X.hcol(r.horizon)}"/>`;
-      s += `<rect class="hit" x="${x(0)}" y="${yy - 1}" width="${W - L}" height="${bh + 2}" tabindex="0" ${tipAttr(`${g} · ${r.horizon}-day`, [["mean weight", f3(v)], ["vs even split", `${v >= even ? "+" : ""}${(v - even).toFixed(3)}`]])}/>`;
-    });
-  });
-  s += `<line x1="${x(even)}" x2="${x(even)}" y1="${top - 6}" y2="${H}" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-  el.innerHTML = s + "</svg>";
-}
-function drawCharts(){ drawAcc(); drawMcc(); drawPerm(); drawAttn(); if ($("#fullTable")) fullTable(); }
-
 // ---------------------------------------------------------------- events
 document.addEventListener("click", e => {
-  const b = e.target.closest("button[data-v]");
+  const b = e.target.closest(".tabs button[data-v]");
   if (b) {
-    const seg = b.parentElement.id, v = b.dataset.v;
-    if (seg === "accSeg") S.accSubset = v; else if (seg === "mccSeg") S.mccSubset = v;
-    else if (seg === "permSeg") S.permModel = v; else if (seg === "attnSeg") { S.attnModel = v; return render(); }
+    const g = b.parentElement.id, v = b.dataset.v;
+    if (g === "cH") S.cH = +v; else if (g === "cS") S.cS = v; else if (g === "stH") S.stH = +v;
     b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    return drawCharts();
+    return g === "stH" ? drawStable() : drawCompare();
   }
   const tb = e.target.closest("button[data-target]");
   if (tb) { S.target = tb.dataset.target; return render(); }
@@ -635,13 +751,13 @@ const tip = $("#tip");
 function showTip(el, cx, cy){
   tip.innerHTML = el.getAttribute("data-tip"); tip.hidden = false;
   const w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.min(window.innerWidth - w - 8, cx + 14) + "px";
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, cx + 14)) + "px";
   tip.style.top = (cy + h + 20 > window.innerHeight ? cy - h - 12 : cy + 14) + "px";
 }
 document.addEventListener("pointermove", e => { const el = e.target.closest("[data-tip]"); if (el) showTip(el, e.clientX, e.clientY); else tip.hidden = true; });
-document.addEventListener("focusin", e => { const el = e.target.closest("[data-tip]"); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.right, r.top); } });
+document.addEventListener("focusin", e => { const el = e.target.closest("[data-tip]"); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.bottom); } });
 document.addEventListener("focusout", () => tip.hidden = true);
-let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => S.run && drawCharts(), 150); });
+document.addEventListener("scroll", () => tip.hidden = true, {passive: true});
 $("#themeBtn").addEventListener("click", () => {
   const root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
@@ -655,11 +771,11 @@ setInterval(async () => {
     const fresh = await loadRuns(); showErr("");
     if (fresh.length) {
       const nb = $("#newRun"), r = fresh[0];
-      nb.innerHTML = `<span>New run <b>${esc(r.name)}</b> finished.</span><button class="btn" type="button" id="goNew">Show it</button>`;
+      nb.innerHTML = `<span>New results are ready (<b>${esc(r.name)}</b>).</span><button class="btn" type="button" id="goNew">Show them</button>`;
       nb.classList.add("show");
       $("#goNew").onclick = () => { nb.classList.remove("show"); openRun(r.name); };
     }
-  } catch (e) { showErr("Lost contact with the GoldSent server. Is the Terminal window with `goldsent serve` still open?"); }
+  } catch (e) { showErr("Lost contact with the GoldSent server. Is the Terminal window running `goldsent serve` still open?"); }
 }, 20000);
 
 (async () => {

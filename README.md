@@ -58,9 +58,13 @@ models that need it run without it. `goldsent models` lists every model and its 
 goldsent serve                 # opens http://localhost:8000 in your browser
 ```
 
-A local website for every run in `runs/`: verdict first, then direction accuracy against the
-coin-flip range, seed spread, Brier and Diebold-Mariano against price_only, permutation
-importance, attention weights, the model list and every table, with a run picker at the top.
+A local website for every run in `runs/`, written in plain language for non-specialists: a
+one-line answer first, then how the test works, one card per horizon (best model and GoldSent
+against the coin-flip zone), every model side by side (all days, festival days, wild-swing days),
+results that only looked good before the multiple-testing correction, what happens when each
+data source is removed (ablation, or permutation importance when no ablation was run), seed
+spread, and a glossary. The full tables (metrics, every corrected test, Brier and
+Diebold-Mariano, importance, attention, models, report.md) sit in a "For researchers" section.
 It reads the run folders on each request and checks for new runs every 20 seconds, so a fresh
 `goldsent evaluate` shows up without restarting. Older runs that only have `report.md` work
 too. It listens on 127.0.0.1 only. Options: `--port 9000`, `--runs other/folder`, `--no-browser`.
