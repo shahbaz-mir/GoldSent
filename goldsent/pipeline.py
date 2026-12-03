@@ -114,7 +114,9 @@ def fetch_text(cfg: dict, kind: str, start: str | None = None, end: str | None =
     elif kind == "social":
         method = method or "archive"
         r = src["reddit"]
-        df = (s.fetch_reddit_archive(r["subreddits"], start, end, r["keywords"]) if method == "archive"
+        df = (s.fetch_reddit_archive(r["subreddits"], start, end, r["keywords"],
+                                     cache_dir=Path(cfg["paths"]["raw"]) / "reddit_archive_cache")
+              if method == "archive"
               else s.fetch_reddit_recent(r["subreddits"], r["keywords"]))
     else:
         raise ValueError(kind)

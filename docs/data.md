@@ -142,7 +142,13 @@ This reads r/Gold, r/IndiaInvestments, r/IndianStockMarket and others from the A
 archive (no key needed). Gold subreddits are read in full; in the others the archive's keyword
 search fetches only posts that mention gold, XAU, bullion or MCX. The archive does not allow
 keyword search in its very largest subreddits (possibly r/wallstreetbets); those are skipped
-with a warning and the rest carry on. Indian subreddits had few gold posts
+with a warning and the rest carry on.
+
+The archive times out on long date ranges ("Timeout. Maybe slow down a bit"), so the download
+asks for one month at a time, pauses between requests and retries timeouts with growing waits.
+That makes it slow (about 1–2 hours) but steady. Every finished month is saved in
+`data/raw/reddit_archive_cache/`. If the run is interrupted, or ends saying some months could
+not be fetched, run the same command again: it only fetches what is missing. Indian subreddits had few gold posts
 before about 2019, so the early years are thin. X/Twitter is not included: its API is paid.
 
 ### WGC quarterly India demand (about 15 minutes)
