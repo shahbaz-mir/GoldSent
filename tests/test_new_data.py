@@ -32,10 +32,25 @@ def test_read_trends_csv_both_layouts_and_less_than_one(tmp_path):
     assert a.index[0] == pd.Timestamp("2020-01-05")
 
 
-def test_monthly_trends_file_is_refused(tmp_path):
-    months = pd.date_range("2010-01-01", periods=24, freq="MS")
-    with pytest.raises(ValueError, match="monthly"):
-        read_trends_csv(_trends_file(tmp_path / "m.csv", months, range(24)))
+def test_monthly_trends_are_stamped_at_month_end_and_lagged(tmp_path):
+    this_month = pd.Timestamp.today().normalize().replace(day=1)
+    months = pd.date_range(this_month - pd.DateOffset(months=23), periods=24, freq="MS")
+    df = read_trends_csv(_trends_file(tmp_path / "m.csv", months, range(24), classic=False))
+    assert df.attrs["freq"] == "monthly"
+    assert len(df) == 23                                     # the unfinished current month is dropped
+    assert df.index[0] == months[0] + pd.offsets.MonthEnd(0)
+    # January's value becomes usable only a week after January ends
+    jan = pd.DataFrame({"v": [1.0]}, index=pd.DatetimeIndex(["2024-01-31"]))
+    out = al.asof_align(jan, pd.bdate_range("2024-02-01", "2024-02-12"), al.TRENDS_RELEASE_LAG_DAYS)["v"]
+    assert out.loc[:"2024-02-06"].isna().all() and out.loc["2024-02-07"] == 1.0
+
+
+def test_weekly_and_monthly_files_cannot_be_mixed(tmp_path):
+    weeks = pd.date_range("2020-01-05", periods=10, freq="W-SUN")
+    months = pd.date_range("2018-01-01", periods=30, freq="MS")
+    files = [_trends_file(tmp_path / "w.csv", weeks, range(10)), _trends_file(tmp_path / "m.csv", months, range(30))]
+    with pytest.raises(ValueError, match="same frequency"):
+        load_trends_csvs(files)
 
 
 def test_trends_windows_are_stitched_onto_one_scale(tmp_path):
