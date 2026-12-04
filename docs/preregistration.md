@@ -81,12 +81,13 @@ Recorded on 3 December 2026, before the pre-registered evaluation was run.
 * **Google Trends:** used. Search term "gold price", India, three windows (Dec 2013–Dec 2018,
   May 2018–May 2023, Nov 2022–Nov 2026) stitched on their overlaps. The Trends site gave
   **monthly** values for these windows, not weekly. Each month is used from 7 days after it ends.
-* **Reddit (social):** r/Gold (all posts), r/IndiaInvestments and r/IndianStockMarket (posts
-  whose title mentions gold, xau, bullion or mcx), Arctic Shift archive, 2015 onwards. r/Silverbugs and
-  r/wallstreetbets were dropped on 4 December 2026, before any evaluation with social data: the
-  archive download had run for about a day without finishing r/Silverbugs, and both are far from
-  Indian gold demand. If the remaining download fails or returns too few posts, social is left
-  out and that is recorded here before the evaluation runs.
+* **Reddit (social):** r/Gold only (all posts), Arctic Shift archive, January 2015 to November
+  2026. Decided on 4 December 2026, before any evaluation with social data:
+  r/Silverbugs and r/wallstreetbets were dropped because the download ran for about a day without
+  finishing r/Silverbugs, and both are far from Indian gold demand; r/IndiaInvestments and
+  r/IndianStockMarket were dropped because the archive timed out (HTTP 422) on keyword search in
+  most months, even title-only. So the social group reflects mostly global, US-heavy retail
+  sentiment, not Indian sentiment.
 * **WGC quarterly demand:** not used (skipped).
 * **Monthly imports and gold ETF flows:** not used (skipped).
 
