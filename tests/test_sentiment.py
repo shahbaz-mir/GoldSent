@@ -158,3 +158,16 @@ def test_arctic_shift_gives_up_on_a_month_after_retries(monkeypatch, tmp_path):
     df = sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-03-01", ["gold"], cache_dir=tmp_path)
     assert len(df) == 1                                  # January given up, February fetched
     assert (tmp_path / "done.txt").read_text().split() == ["Gold||2015-02"]
+
+
+def test_cached_posts_from_dropped_subreddits_are_ignored(monkeypatch, tmp_path):
+    sources, state = _fake_archive(monkeypatch)
+    sources.fetch_reddit_archive(["Gold", "Silverbugs"], "2015-01-01", "2015-02-01", ["gold"], cache_dir=tmp_path)
+    df = sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-02-01", ["gold"], cache_dir=tmp_path)
+    assert set(df["source"]) == {"reddit:Gold"}
+
+
+def test_page_size_recovers_after_timeouts(monkeypatch, tmp_path):
+    sources, state = _fake_archive(monkeypatch, fail_first=2)
+    sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-03-01", ["gold"])
+    assert state["calls"][-1]["limit"] == 100

@@ -79,7 +79,9 @@ sources:
       max_gb: 900            # stop before scanning more than this in one run (free tier: 1,000 GB/month)
       max_per_day: 100       # keep at most this many headlines per day (scoring time)
   reddit:
-    subreddits: ["Gold", "Silverbugs", "wallstreetbets", "IndiaInvestments", "IndianStockMarket"]
+    # r/Silverbugs (mostly silver) and r/wallstreetbets (US stocks) were dropped: they are huge,
+    # made the archive download take days, and say little about Indian gold demand.
+    subreddits: ["Gold", "IndiaInvestments", "IndianStockMarket"]
     keywords: ["gold", "xau", "bullion", "mcx"]
 
 sentiment:
