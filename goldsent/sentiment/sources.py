@@ -109,7 +109,9 @@ def fetch_reddit_archive(subreddits: list[str], start: str, end: str, keywords: 
     failed run continues where it stopped when run again.
     """
     cache = _ArchiveCache(cache_dir) if cache_dir else None
-    rows = list(cache.rows) if cache else []
+    wanted = {f"reddit:{s}" for s in subreddits}
+    # Cached posts from subreddits no longer in the list are left out, so coverage stays even.
+    rows = [r for r in cache.rows if r["source"] in wanted] if cache else []
     months = pd.period_range(pd.Timestamp(start), pd.Timestamp(end), freq="M")
     end_ts = pd.Timestamp(end, tz="UTC")
     complete_before = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=2)
@@ -184,6 +186,7 @@ def _arctic_shift_posts(sub: str, query: str | None, lo: pd.Timestamp, hi: pd.Ti
                 body = {"error": "invalid JSON"}
             if not body.get("error"):
                 retries = 0
+                limit = min(100, limit * 2)   # back to full pages once the archive copes again
                 posts = body.get("data") or []
                 for p in posts:
                     text = " ".join(x for x in [p.get("title"), p.get("selftext")]
@@ -191,7 +194,7 @@ def _arctic_shift_posts(sub: str, query: str | None, lo: pd.Timestamp, hi: pd.Ti
                     if text:
                         rows.append({"id": p["id"], "timestamp": pd.to_datetime(int(p["created_utc"]), unit="s", utc=True),
                                      "text": text[:2000], "source": f"reddit:{sub}"})
-                if len(posts) < limit:
+                if len(posts) < params["limit"]:
                     return rows, True
                 last = int(posts[-1]["created_utc"])
                 after = last if last > after else after + 1   # many posts in one second: step past it

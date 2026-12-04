@@ -138,11 +138,11 @@ goldsent fetch social --method archive --start 2015-01-01
 goldsent score social
 ```
 
-This reads r/Gold, r/IndiaInvestments, r/IndianStockMarket and others from the Arctic Shift
-archive (no key needed). Gold subreddits are read in full; in the others the archive's keyword
-search fetches only posts that mention gold, XAU, bullion or MCX. The archive does not allow
-keyword search in its very largest subreddits (possibly r/wallstreetbets); those are skipped
-with a warning and the rest carry on.
+This reads r/Gold, r/IndiaInvestments and r/IndianStockMarket from the Arctic Shift archive
+(no key needed). r/Gold is read in full; in the other two the archive's keyword search fetches
+only posts that mention gold, XAU, bullion or MCX. r/Silverbugs and r/wallstreetbets are no
+longer in the default list: they are very large, which made the download take more than a day,
+and they say little about Indian demand. Posts already cached from them are ignored.
 
 The archive times out on long date ranges ("Timeout. Maybe slow down a bit"), so the download
 asks for one month at a time, pauses between requests and retries timeouts with growing waits.
