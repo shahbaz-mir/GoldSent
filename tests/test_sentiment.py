@@ -122,7 +122,7 @@ def _fake_archive(monkeypatch, fail_first=0, refuse=("wallstreetbets",)):
         lo, hi = params["after"], params["before"]
         assert isinstance(lo, int) and isinstance(hi, int) and hi - lo <= 31 * 86400   # month windows
         t = int((pd.Timestamp(lo, unit="s") + pd.Timedelta(days=9)).timestamp())
-        posts = [{"id": f"{params['subreddit']}{params.get('query')}{t}", "created_utc": t,
+        posts = [{"id": f"{params['subreddit']}{params.get('title')}{t}", "created_utc": t,
                   "title": "Gold up", "selftext": ""}] if lo <= t < hi else []
         return Resp({"data": posts})
 
@@ -136,8 +136,8 @@ def test_arctic_shift_month_windows_keyword_search_and_epoch_dates(monkeypatch):
     df = sources.fetch_reddit_archive(["Gold", "IndiaInvestments", "wallstreetbets"], "2015-01-01", "2015-03-01",
                                       ["gold", "mcx"])
     calls = state["calls"]
-    assert all("query" not in c for c in calls if c["subreddit"] == "Gold")
-    assert {c["query"] for c in calls if c["subreddit"] == "IndiaInvestments"} == {"gold", "mcx"}
+    assert all("title" not in c for c in calls if c["subreddit"] == "Gold")
+    assert {c["title"] for c in calls if c["subreddit"] == "IndiaInvestments"} == {"gold", "mcx"}
     assert calls[0]["after"] == 1420070400   # 2015-01-01 as epoch seconds
     # 2 months: Gold 2 posts, IndiaInvestments 2 keywords x 2 months, wallstreetbets refused
     assert df["source"].value_counts().to_dict() == {"reddit:IndiaInvestments": 4, "reddit:Gold": 2}
@@ -171,3 +171,20 @@ def test_page_size_recovers_after_timeouts(monkeypatch, tmp_path):
     sources, state = _fake_archive(monkeypatch, fail_first=2)
     sources.fetch_reddit_archive(["Gold"], "2015-01-01", "2015-03-01", ["gold"])
     assert state["calls"][-1]["limit"] == 100
+
+
+def test_keyword_that_keeps_timing_out_is_dropped_after_three_months(monkeypatch):
+    sources, state = _fake_archive(monkeypatch, fail_first=10**6)
+    df = sources.fetch_reddit_archive(["IndiaInvestments"], "2015-01-01", "2016-01-01", ["gold"])
+    assert len(df) == 0
+    months = {pd.Timestamp(c["after"], unit="s").strftime("%Y-%m") for c in state["calls"]}
+    assert months == {"2015-01", "2015-02", "2015-03"}   # not all 12 months x 5 tries
+
+
+def test_unfinished_month_is_not_requested(monkeypatch):
+    sources, state = _fake_archive(monkeypatch)
+    today = pd.Timestamp.now().normalize()
+    sources.fetch_reddit_archive(["Gold"], (today - pd.DateOffset(months=2)).replace(day=1).strftime("%Y-%m-%d"),
+                                 today.strftime("%Y-%m-%d"), ["gold"])
+    assert all(pd.Timestamp(c["before"], unit="s") <= today for c in state["calls"])
+    assert today.strftime("%Y-%m") not in {pd.Timestamp(c["after"], unit="s").strftime("%Y-%m") for c in state["calls"]}
