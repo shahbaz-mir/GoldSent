@@ -96,12 +96,13 @@ def _matches(text: str, keywords: list[str]) -> bool:
 
 def fetch_reddit_archive(subreddits: list[str], start: str, end: str, keywords: list[str],
                          gold_subreddits: tuple[str, ...] = ("Gold", "Silverbugs"),
-                         sleep: float = 1.5, cache_dir: str | Path | None = None) -> pd.DataFrame:
+                         sleep: float = 1.5, cache_dir: str | Path | None = None,
+                         max_failed_months: int = 3) -> pd.DataFrame:
     """Historical Reddit posts from the Arctic Shift archive.
 
     Every post from a gold-focused subreddit is kept. In general subreddits the
-    archive's own keyword search (``query``, title and body) fetches only posts
-    that mention a keyword, one keyword at a time. Dates are sent as epoch seconds.
+    archive's own keyword search on titles (``title``) fetches only posts
+    whose title mentions a keyword, one keyword at a time. Dates are sent as epoch seconds.
 
     The archive times out (HTTP 422) on long date ranges, so each subreddit and
     keyword is fetched one calendar month at a time, slowly, with retries. With
@@ -120,21 +121,29 @@ def fetch_reddit_archive(subreddits: list[str], start: str, end: str, keywords: 
         queries = [None] if sub in gold_subreddits else list(keywords)
         n_sub = 0
         for q in queries:
+            streak = 0
             for m in months:
                 key = f"{sub}|{q or ''}|{m}"
                 if cache and key in cache.done:
                     continue
                 lo = max(m.start_time.tz_localize("UTC"), pd.Timestamp(start, tz="UTC"))
                 hi = min((m + 1).start_time.tz_localize("UTC"), end_ts)
-                if lo >= hi:
-                    continue
+                if lo >= hi or hi > complete_before:
+                    continue          # unfinished month: fetched once it is over
                 got, ok = _arctic_shift_posts(sub, q, lo, hi, sleep)
                 rows += got
                 n_sub += len(got)
                 if not ok:
                     failed += 1
-                elif cache and hi <= complete_before:
-                    cache.mark(key, got)
+                    streak += 1
+                    if streak >= max_failed_months:
+                        log.warning("Arctic Shift r/%s%s: %d months in a row failed; giving up on it for this "
+                                    "run", sub, f" '{q}'" if q else "", streak)
+                        break
+                else:
+                    streak = 0
+                    if cache:
+                        cache.mark(key, got)
         log.info("Arctic Shift r/%s: %d new posts", sub, n_sub)
     if failed:
         log.warning("%d subreddit-months could not be fetched. Run the same command again later to "
@@ -163,7 +172,7 @@ class _ArchiveCache:
 
 
 def _arctic_shift_posts(sub: str, query: str | None, lo: pd.Timestamp, hi: pd.Timestamp, sleep: float,
-                        max_retries: int = 6) -> tuple[list[dict], bool]:
+                        max_retries: int = 4) -> tuple[list[dict], bool]:
     """Posts in [lo, hi). Returns (posts, finished); finished is False if the archive kept failing."""
     rows = []
     after, end_s = int(lo.timestamp()), int(hi.timestamp())
@@ -173,7 +182,7 @@ def _arctic_shift_posts(sub: str, query: str | None, lo: pd.Timestamp, hi: pd.Ti
         params = {"subreddit": sub, "after": after, "before": end_s, "limit": limit, "sort": "asc",
                   "fields": "id,created_utc,title,selftext,subreddit"}
         if query:
-            params["query"] = query
+            params["title"] = query   # title-only search: the archive times out on title+body search
         try:
             resp = requests.get(ARCTIC_SHIFT_URL, params=params, timeout=90, headers=UA)
             status = resp.status_code

@@ -140,7 +140,7 @@ goldsent score social
 
 This reads r/Gold, r/IndiaInvestments and r/IndianStockMarket from the Arctic Shift archive
 (no key needed). r/Gold is read in full; in the other two the archive's keyword search fetches
-only posts that mention gold, XAU, bullion or MCX. r/Silverbugs and r/wallstreetbets are no
+only posts whose title mentions gold, XAU, bullion or MCX. r/Silverbugs and r/wallstreetbets are no
 longer in the default list: they are very large, which made the download take more than a day,
 and they say little about Indian demand. Posts already cached from them are ignored.
 
@@ -148,7 +148,9 @@ The archive times out on long date ranges ("Timeout. Maybe slow down a bit"), so
 asks for one month at a time, pauses between requests and retries timeouts with growing waits.
 That makes it slow (about 1–2 hours) but steady. Every finished month is saved in
 `data/raw/reddit_archive_cache/`. If the run is interrupted, or ends saying some months could
-not be fetched, run the same command again: it only fetches what is missing. Indian subreddits had few gold posts
+not be fetched, run the same command again: it only fetches what is missing. The current month is skipped until it is
+over. If one keyword keeps timing out for three months in a row, it is given up for that run
+rather than retried for hours. Indian subreddits had few gold posts
 before about 2019, so the early years are thin. X/Twitter is not included: its API is paid.
 
 ### WGC quarterly India demand (about 15 minutes)

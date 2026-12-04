@@ -82,7 +82,7 @@ Recorded on 3 December 2026, before the pre-registered evaluation was run.
   May 2018–May 2023, Nov 2022–Nov 2026) stitched on their overlaps. The Trends site gave
   **monthly** values for these windows, not weekly. Each month is used from 7 days after it ends.
 * **Reddit (social):** r/Gold (all posts), r/IndiaInvestments and r/IndianStockMarket (posts
-  matching gold, xau, bullion or mcx), Arctic Shift archive, 2015 onwards. r/Silverbugs and
+  whose title mentions gold, xau, bullion or mcx), Arctic Shift archive, 2015 onwards. r/Silverbugs and
   r/wallstreetbets were dropped on 4 December 2026, before any evaluation with social data: the
   archive download had run for about a day without finishing r/Silverbugs, and both are far from
   Indian gold demand. If the remaining download fails or returns too few posts, social is left
