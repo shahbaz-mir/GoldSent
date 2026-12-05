@@ -13,6 +13,15 @@ sources ──► point-in-time feature table ──► walk-forward folds ─�
             (Table II, no look-ahead)        (Section V-B)          (Table III, ablation)     (PT, DM, subsets)
 ```
 
+## Result
+
+The pre-registered evaluation of 4 December 2026 (`docs/preregistration.md`) is negative. Adding
+the India demand data (Google Trends, import-parity gap) and Reddit sentiment did not lower the
+Brier loss in any of the six pre-registered comparisons after Holm correction (smallest adjusted
+p = 0.23), and no model beats chance or the price-only benchmark once all tests in the run are
+corrected. The six models were frozen for a forward test; the confirmatory result is due in June
+2027. The manuscript reporting this is in `paper/` (Markdown source, Word and PDF).
+
 ## Quick start
 
 ```bash
